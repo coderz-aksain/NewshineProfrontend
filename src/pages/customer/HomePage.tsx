@@ -1,0 +1,174 @@
+import { Link } from '@/context/RouterContext';
+import { useStore } from '@/context/StoreContext';
+import { ProductCard } from '@/components/ProductCard';
+import { formatINR, discountPercent } from '@/utils/format';
+import { Truck, Shield, RefreshCw, Headphones, Package } from 'lucide-react';
+import type { Category, Product } from '@/types';
+
+export function HomePage() {
+  const { products, categories, ads } = useStore();
+
+  const activeAds = ads.filter((ad) => {
+    const placement = ad.placement.toLowerCase();
+    return ad.isActive && (placement.includes('home') || placement.includes('hero') || placement.includes('banner'));
+  });
+  const heroBanners = activeAds.length
+    ? activeAds.map((ad) => ({
+      title: ad.title,
+      subtitle: ad.description,
+      category: '',
+      image: ad.imageUrl,
+      targetUrl: ad.targetUrl,
+    }))
+    : categories.slice(0, 3).map((category) => ({
+      title: category.name,
+      subtitle: category.description || `Explore products in ${category.name}`,
+      image: category.imageUrl || products.find((product) => product.category === category.name)?.images[0] || '',
+      targetUrl: `/search?category=${encodeURIComponent(category.name)}`,
+    }));
+
+  const dealsProducts = products.filter((p) => discountPercent(p.mrp, p.price) >= 20).slice(0, 6);
+
+  return (
+    <div className="bg-[#eaeded] min-h-screen">
+      {/* Hero carousel (simplified as 3 banners) */}
+      <div className="bg-gradient-to-b from-[#232f3e] to-[#eaeded] pt-4 pb-2">
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {heroBanners.map((banner) => (
+              <a
+                key={banner.title}
+                href={banner.targetUrl?.startsWith('/') ? `#${banner.targetUrl}` : banner.targetUrl || '#/'}
+                className="group relative rounded-lg overflow-hidden h-48 bg-white shadow-sm hover:shadow-lg transition-shadow"
+              >
+                {banner.image ? (
+                  <img src={banner.image} alt="" className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:opacity-80 transition-opacity" />
+                ) : (
+                  <div className="absolute inset-0 bg-[#425b52]" aria-hidden="true" />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+                <div className="absolute bottom-0 left-0 right-0 p-4">
+                  <h2 className="text-white font-bold text-lg leading-tight">{banner.title}</h2>
+                  <p className="text-white/80 text-sm mt-1">{banner.subtitle}</p>
+                  <span className="inline-block mt-2 text-xs text-[#febd69] font-medium group-hover:underline">Shop now →</span>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Category cards */}
+      <div className="max-w-7xl mx-auto px-4 mt-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {categories.map((category) => {
+            const sample = products.find((p) => p.category === category.name);
+            const image = category.imageUrl || sample?.images[0];
+            return (
+              <Link
+                key={category.id || category.name}
+                to={`/search?category=${encodeURIComponent(category.name)}`}
+                className="flex min-h-48 flex-col bg-white rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow text-center group"
+              >
+                {image ? (
+                  <div className="w-full h-24 mb-2 overflow-hidden rounded bg-gray-50">
+                    <img src={image} alt="" className="w-full h-full object-contain group-hover:scale-105 transition-transform" />
+                  </div>
+                ) : (
+                  <div className="flex w-full h-24 mb-2 items-center justify-center rounded bg-[#edf2ee] text-[#52685a]">
+                    <Package size={30} aria-hidden="true" />
+                  </div>
+                )}
+                <p className="text-sm font-medium text-gray-900 group-hover:text-[#c45500]">{category.name}</p>
+                {category.description && <p className="mt-1 text-xs text-gray-500 line-clamp-2">{category.description}</p>}
+                <p className="mt-auto pt-2 text-xs text-gray-500">{category.productCount ?? category.count} products</p>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Today's Deals */}
+      <div className="max-w-7xl mx-auto px-4 mt-4">
+        <div className="bg-white rounded-lg p-4 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-xl font-bold text-gray-900">Today's Deals</h2>
+            <Link to="/search" className="text-sm text-blue-600 hover:text-[#c45500] hover:underline">See more →</Link>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+            {dealsProducts.map((p) => (
+              <Link key={p.id} to={`/product/${p.id}`} className="group">
+                <div className="aspect-square bg-gray-50 rounded overflow-hidden mb-2">
+                  <img src={p.images[0]} alt={p.name} className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform" />
+                </div>
+                <p className="text-xs text-gray-700 line-clamp-2">{p.name}</p>
+                <div className="flex items-baseline gap-1.5 mt-1">
+                  <span className="text-sm font-bold text-gray-900">{formatINR(p.price)}</span>
+                  <span className="text-xs text-[#ff6161] font-medium">{discountPercent(p.mrp, p.price)}% off</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {categories.map((category) => (
+        <ProductSection
+          key={category.id || category.name}
+          category={category}
+          products={products.filter((product) => product.category === category.name).slice(0, 4)}
+        />
+      ))}
+
+      {/* Feature strip */}
+      <div className="max-w-7xl mx-auto px-4 mt-4 mb-6">
+        <div className="bg-white rounded-lg p-6 shadow-sm">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {[
+              { icon: Truck, title: 'Free Delivery', desc: 'On qualifying orders' },
+              { icon: RefreshCw, title: 'Easy Returns', desc: '7-day return policy' },
+              { icon: Shield, title: 'Cash on Delivery', desc: 'Pay when your order arrives' },
+              { icon: Headphones, title: '24/7 Support', desc: 'Dedicated help center' },
+            ].map((f) => (
+              <div key={f.title} className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-[#fff8e1] rounded-full flex items-center justify-center shrink-0">
+                  <f.icon size={22} className="text-[#f08804]" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-gray-900">{f.title}</p>
+                  <p className="text-xs text-gray-500">{f.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProductSection({ category, products }: { category: Category; products: Product[] }) {
+  return (
+    <div className="max-w-7xl mx-auto px-4 mt-4">
+      <div className="bg-white rounded-lg p-4 shadow-sm">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-xl font-bold text-gray-900">{category.name}</h2>
+            {category.description && <p className="mt-1 text-sm text-gray-500">{category.description}</p>}
+          </div>
+          <Link to={`/search?category=${encodeURIComponent(category.name)}`} className="text-sm text-blue-600 hover:underline">View category</Link>
+        </div>
+        {products.length ? (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 justify-items-center">
+            {products.map((product) => <ProductCard key={product.id} product={product} />)}
+          </div>
+        ) : (
+          <div className="rounded-md bg-gray-50 px-4 py-6 text-center">
+            <p className="text-sm font-medium text-gray-700">No products in this category yet</p>
+            <p className="mt-1 text-xs text-gray-500">Check back soon for new arrivals.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
