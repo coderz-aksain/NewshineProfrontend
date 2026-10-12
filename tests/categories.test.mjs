@@ -30,7 +30,7 @@ test('loads every managed category, including categories with no products', asyn
 
   const result = await api.categories.list();
 
-  assert.equal(url, 'http://localhost:5000/api/categories');
+  assert.equal(url, 'https://shinepro-backend.onrender.com/api/categories');
   assert.equal(result.length, 4);
   assert.deepEqual(result.map((entry) => entry.name), ['Floor Care', 'Glass Care', 'Kitchen Care', 'Laundry']);
   assert.equal(result[2].productCount, 0);
@@ -76,7 +76,7 @@ test('creates a category with optional description and image URL', async (t) => 
 
   const created = await api.categories.create({ name: 'New Care', description: 'New category', imageUrl: 'https://example.test/new.jpg' });
 
-  assert.equal(request.url, 'http://localhost:5000/api/categories');
+  assert.equal(request.url, 'https://shinepro-backend.onrender.com/api/categories');
   assert.equal(request.options.method, 'POST');
   assert.equal(request.options.headers.get('Authorization'), 'Bearer staff-token');
   assert.deepEqual(JSON.parse(request.options.body), { name: 'New Care', description: 'New category', imageUrl: 'https://example.test/new.jpg' });
@@ -103,10 +103,10 @@ test('edits a managed category and deletes it only by its ID', async (t) => {
   await api.categories.remove('cat/4');
 
   assert.equal(updated.name, 'Updated Care');
-  assert.equal(requests[0].url, 'http://localhost:5000/api/categories/cat%2F4');
+  assert.equal(requests[0].url, 'https://shinepro-backend.onrender.com/api/categories/cat%2F4');
   assert.equal(requests[0].options.method, 'PATCH');
   assert.deepEqual(JSON.parse(requests[0].options.body), { name: 'Updated Care' });
-  assert.equal(requests[1].url, 'http://localhost:5000/api/categories/cat%2F4');
+  assert.equal(requests[1].url, 'https://shinepro-backend.onrender.com/api/categories/cat%2F4');
   assert.equal(requests[1].options.method, 'DELETE');
 });
 

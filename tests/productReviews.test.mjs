@@ -71,7 +71,7 @@ test('creates and edits reviews with the authenticated customer API', async (t) 
   assert.ok(requests[0].options.headers.get('Authorization'));
   assert.deepEqual(JSON.parse(requests[0].options.body), { rating: 5, comment: 'Works very well.' });
   assert.equal(requests[1].options.method, 'PATCH');
-  assert.equal(requests[1].url, 'http://localhost:5000/api/products/product-1/reviews/review-1');
+  assert.equal(requests[1].url, 'https://shinepro-backend.onrender.com/api/products/product-1/reviews/review-1');
   assert.deepEqual(JSON.parse(requests[1].options.body), { rating: 4, comment: 'Updated review.' });
   assert.equal(updated.user.name, 'A Customer');
 });
@@ -96,7 +96,7 @@ test('deletes reviews and preserves duplicate-review conflicts', async (t) => {
   );
 
   assert.equal(requests[0].options.method, 'DELETE');
-  assert.equal(requests[0].url, 'http://localhost:5000/api/products/product-1/reviews/review-1');
+  assert.equal(requests[0].url, 'https://shinepro-backend.onrender.com/api/products/product-1/reviews/review-1');
 });
 
 test('product edits omit rating and review count fields', async (t) => {

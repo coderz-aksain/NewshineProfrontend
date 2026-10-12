@@ -1,6 +1,6 @@
 import type { Category, Order, OrderStatus, Product, Review, User, UserRole } from '@/types';
 
-export const API_BASE_URL = (import.meta.env?.VITE_API_URL?.trim() || import.meta.env?.VITE_API_BASE_URL?.trim() || 'http://localhost:5000/api').replace(/\/+$/, '');
+export const API_BASE_URL = (import.meta.env?.VITE_API_URL?.trim() || import.meta.env?.VITE_API_BASE_URL?.trim() || 'https://shinepro-backend.onrender.com/api').replace(/\/+$/, '');
 const PRODUCT_IMAGE_API_BASE_URL = API_BASE_URL;
 export const AUTH_TOKEN_KEY = 'shinepro_token';
 export const AUTH_USER_KEY = 'shinepro_user';

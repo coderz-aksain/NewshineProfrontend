@@ -53,7 +53,7 @@ test('creates a Razorpay order with authenticated cart items and address using b
     address,
   });
 
-  assert.equal(request.url, 'http://localhost:5000/api/orders');
+  assert.equal(request.url, 'https://shinepro-backend.onrender.com/api/orders');
   assert.equal(request.options.method, 'POST');
   assert.equal(request.options.headers.get('Authorization'), 'Bearer checkout-token');
   assert.deepEqual(JSON.parse(request.options.body), {
@@ -106,7 +106,7 @@ test('creates a COD order through the authenticated API without sending client p
     paymentMethod: 'cod',
   });
 
-  assert.equal(request.url, 'http://localhost:5000/api/orders');
+  assert.equal(request.url, 'https://shinepro-backend.onrender.com/api/orders');
   assert.equal(request.options.headers.get('Authorization'), 'Bearer checkout-token');
   assert.deepEqual(JSON.parse(request.options.body), {
     items: [{ productId: 'product-1', quantity: 2 }],
@@ -140,7 +140,7 @@ test('requires a Razorpay test key and explicit backend payment verification', a
     razorpay_order_id: 'razorpay-order-3',
     razorpay_signature: 'backend-signature-result',
   });
-  assert.equal(request.url, 'http://localhost:5000/api/orders/order%2F3/payment/verify');
+  assert.equal(request.url, 'https://shinepro-backend.onrender.com/api/orders/order%2F3/payment/verify');
   assert.equal(request.options.method, 'POST');
   assert.deepEqual(JSON.parse(request.options.body), {
     razorpay_payment_id: 'payment-1',
@@ -394,7 +394,7 @@ test('uploads multipart images with auth, preserves existing URLs, and reuses up
   assert.equal(firstSave.success, false);
   assert.deepEqual(savedProduct.images, [originalUrl, ...uploadedUrls]);
   assert.deepEqual(retainedSelection.map((image) => image.uploadedUrl), uploadedUrls);
-  assert.equal(request.url, 'http://localhost:5000/api/products/images');
+  assert.equal(request.url, 'https://shinepro-backend.onrender.com/api/products/images');
   assert.equal(request.options.method, 'POST');
   assert.equal(request.options.headers.get('Authorization'), 'Bearer test-bearer-token');
   assert.equal(request.options.headers.has('Content-Type'), false);

@@ -70,7 +70,7 @@ test('requests a delivery code through the authenticated public order number end
 
   await api.orders.requestDeliveryOtp(assignedOrder.orderNumber);
 
-  assert.equal(request.url, 'http://localhost:5000/api/orders/SP-000001/delivery-otp');
+  assert.equal(request.url, 'https://shinepro-backend.onrender.com/api/orders/SP-000001/delivery-otp');
   assert.equal(request.options.method, 'POST');
   assert.equal(request.options.headers.get('Authorization'), 'Bearer partner-token');
   assert.equal(request.options.body, undefined);
@@ -103,7 +103,7 @@ test('submits a six-digit delivery code to the public-number endpoint and normal
 
   const order = await api.orders.confirmDeliveryOtp(assignedOrder.orderNumber, '123456');
 
-  assert.equal(request.url, 'http://localhost:5000/api/orders/SP-000001/delivery-confirm');
+  assert.equal(request.url, 'https://shinepro-backend.onrender.com/api/orders/SP-000001/delivery-confirm');
   assert.equal(request.options.method, 'POST');
   assert.deepEqual(JSON.parse(request.options.body), { otp: '123456' });
   assert.equal(order.status, 'delivered');
