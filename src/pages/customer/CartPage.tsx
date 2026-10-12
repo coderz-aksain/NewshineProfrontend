@@ -12,12 +12,12 @@ export function CartPage() {
 
   if (items.length === 0) {
     return (
-      <div className="bg-[#eaeded] min-h-screen flex items-center justify-center">
-        <div className="bg-white rounded-lg p-8 text-center max-w-md">
+      <div className="bg-[#edf4f4] min-h-screen flex items-center justify-center">
+        <div className="mx-4 max-w-md rounded-lg bg-white p-6 text-center sm:p-8">
           <ShoppingCart size={64} className="mx-auto text-gray-300" />
           <h1 className="text-xl font-bold text-gray-900 mt-4">Your ShinePro Cart is empty</h1>
           <p className="text-sm text-gray-500 mt-2">Check out our best deals and start shopping!</p>
-          <Link to="/" className="inline-block mt-4 bg-[#ffd814] hover:bg-[#f7ca00] text-gray-900 font-medium py-2 px-6 rounded-full border border-[#fcd200] transition-colors">
+          <Link to="/" className="inline-block mt-4 bg-[#9de8e1] hover:bg-[#75d8d0] text-gray-900 font-medium py-2 px-6 rounded-full border border-[#75d8d0] transition-colors">
             Continue Shopping
           </Link>
         </div>
@@ -26,7 +26,7 @@ export function CartPage() {
   }
 
   return (
-    <div className="bg-[#eaeded] min-h-screen">
+    <div className="bg-[#edf4f4] min-h-screen">
       <div className="max-w-7xl mx-auto px-4 py-4">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Cart items */}
@@ -38,13 +38,13 @@ export function CartPage() {
             {items.map((item) => {
               const discount = discountPercent(item.product.mrp, item.product.price);
               return (
-                <div key={item.product.id} className="flex gap-4 py-4 border-b border-gray-100 last:border-0">
+                <div key={item.product.id} className="flex flex-wrap gap-3 border-b border-gray-100 py-4 last:border-0 sm:flex-nowrap sm:gap-4">
                   <Link to={`/product/${item.product.id}`} className="shrink-0">
-                    <div className="w-32 h-32 bg-gray-50 rounded overflow-hidden">
+                    <div className="h-20 w-20 overflow-hidden rounded bg-gray-50 sm:h-32 sm:w-32">
                       <img src={item.product.images[0]} alt={item.product.name} className="w-full h-full object-contain p-1" />
                     </div>
                   </Link>
-                  <div className="flex-1 min-w-0">
+                  <div className="min-w-0 flex-1">
                     <Link to={`/product/${item.product.id}`}>
                       <h3 className="text-sm font-medium text-gray-900 hover:text-[#c45500] line-clamp-2">{item.product.name}</h3>
                     </Link>
@@ -81,8 +81,8 @@ export function CartPage() {
                       </button>
                     </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-lg font-bold text-gray-900">{formatINR(item.product.price * item.quantity)}</p>
+                  <div className="ml-auto shrink-0 text-right sm:ml-0">
+                    <p className="break-words text-base font-bold text-gray-900 sm:text-lg">{formatINR(item.product.price * item.quantity)}</p>
                     {discount > 0 && (
                       <p className="text-xs text-gray-500 line-through">{formatINR(item.product.mrp * item.quantity)}</p>
                     )}
@@ -92,7 +92,7 @@ export function CartPage() {
             })}
 
             <div className="text-right mt-4">
-              <p className="text-lg">
+              <p className="break-words text-base sm:text-lg">
                 Subtotal ({totalItems} item{totalItems !== 1 ? 's' : ''}): <span className="font-bold text-gray-900">{formatINR(subtotal)}</span>
               </p>
             </div>
@@ -100,7 +100,7 @@ export function CartPage() {
 
           {/* Summary */}
           <div className="lg:col-span-3">
-            <div className="bg-white rounded-lg p-4 sticky top-[110px]">
+            <div className="sticky top-2 rounded-lg bg-white p-4 lg:top-[110px]">
               {subtotal >= 999 && (
                 <p className="text-sm text-green-700 mb-2 flex items-center gap-1">
                   <span className="text-lg">✓</span> Your order qualifies for FREE Delivery.
@@ -124,7 +124,7 @@ export function CartPage() {
               </div>
               <button
                 onClick={() => navigate('/checkout')}
-                className="w-full mt-4 bg-[#ffd814] hover:bg-[#f7ca00] text-gray-900 font-medium py-2.5 rounded-full border border-[#fcd200] transition-colors"
+                className="w-full mt-4 bg-[#9de8e1] hover:bg-[#75d8d0] text-gray-900 font-medium py-2.5 rounded-full border border-[#75d8d0] transition-colors"
               >
                 Proceed to Checkout
               </button>

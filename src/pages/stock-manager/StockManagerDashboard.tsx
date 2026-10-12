@@ -3,10 +3,11 @@ import { useStore } from '@/context/StoreContext';
 import { useAuth } from '@/context/AuthContext';
 import { Link } from '@/context/RouterContext';
 import { DashboardShell } from '@/components/DashboardShell';
+import { LoadingIndicator, LoadingSpinner } from '@/components/LoadingIndicator';
 import { formatINR, formatDate, discountPercent } from '@/utils/format';
 import type { Product } from '@/types';
 import type { Category } from '@/types';
-import { Package, Plus, Pencil, Search, AlertTriangle, X, Upload, TrendingUp, Boxes, type LucideIcon } from 'lucide-react';
+import { Package, Plus, Pencil, Search, AlertTriangle, X, Upload, TrendingUp, Boxes, Star, type LucideIcon } from 'lucide-react';
 import { api } from '@/services/api';
 import { MAX_PRODUCT_IMAGES, saveProductWithImages, validateProductImageFiles, type SelectedProductImage } from './productImages';
 import { CategoryManagement } from '@/pages/category-management/CategoryManagement';
@@ -24,7 +25,10 @@ export function StockManagerDashboard() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [stockSummary, setStockSummary] = useState<unknown>(null);
   const [stockSummaryError, setStockSummaryError] = useState<string | null>(null);
+  const [stockSummaryLoading, setStockSummaryLoading] = useState(true);
   const [stockDraft, setStockDraft] = useState<Record<string, string>>({});
+  const [stockSavingId, setStockSavingId] = useState<string | null>(null);
+  const [archivingProductId, setArchivingProductId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user || !['stock_manager', 'admin', 'super_admin'].includes(user.role)) return;
@@ -33,6 +37,8 @@ export function StockManagerDashboard() {
       if (active) setStockSummary(summary);
     }).catch((error: unknown) => {
       if (active) setStockSummaryError(error instanceof Error ? error.message : 'Unable to load inventory summary.');
+    }).finally(() => {
+      if (active) setStockSummaryLoading(false);
     });
     return () => { active = false; };
   }, [user]);
@@ -75,12 +81,13 @@ export function StockManagerDashboard() {
   return (
     <DashboardShell title={user.role === 'stock_manager' ? 'Stock Manager Dashboard' : 'Product Management'} role={user.role} navItems={navItems} activeNav={view} onNavChange={(k) => setView(k as View)}>
       {stockSummaryError && <p role="alert" className="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{stockSummaryError}</p>}
+      {stockSummaryLoading && <LoadingIndicator label="Loading inventory summary..." className="mb-4 justify-start" />}
       {view === 'categories' && canManageCategories(user.role) && <CategoryManagement />}
       {/* Overview */}
       {view === 'overview' && (
         <div className="space-y-4">
           {/* Stat cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard icon={Package} label="Total Products" value={products.length.toString()} color="bg-blue-50 text-blue-600" />
             <StatCard icon={Boxes} label="In Stock" value={inStockCount.toString()} color="bg-green-50 text-green-600" />
             <StatCard icon={AlertTriangle} label="Low Stock" value={lowStockCount.toString()} color="bg-amber-50 text-amber-600" />
@@ -105,7 +112,7 @@ export function StockManagerDashboard() {
           <div className="bg-white rounded-lg p-4">
             <h2 className="text-lg font-bold text-gray-900 mb-3">Low Stock Alerts</h2>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[620px] text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 text-left text-gray-500 text-xs uppercase">
                     <th className="py-2 pr-4">Product</th>
@@ -163,13 +170,13 @@ export function StockManagerDashboard() {
                 placeholder="Search products..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
               />
             </div>
             <select
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
-              className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+              className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
             >
               <option value="all">All Categories</option>
               {categories.map((category) => <option key={category.id || category.name} value={category.name}>{category.name}</option>)}
@@ -177,7 +184,7 @@ export function StockManagerDashboard() {
             <select
               value={stockFilter}
               onChange={(e) => setStockFilter(e.target.value as 'all' | 'in' | 'out' | 'low')}
-              className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+              className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
             >
               <option value="all">All Stock</option>
               <option value="in">In Stock</option>
@@ -186,15 +193,15 @@ export function StockManagerDashboard() {
             </select>
             <button
               onClick={() => setView('add')}
-              className="bg-[#ffd814] hover:bg-[#f7ca00] text-gray-900 text-sm font-medium py-2 px-4 rounded-full border border-[#fcd200] flex items-center gap-1.5"
+              className="bg-[#9de8e1] hover:bg-[#75d8d0] text-gray-900 text-sm font-medium py-2 px-4 rounded-full border border-[#75d8d0] flex items-center gap-1.5"
             >
               <Plus size={16} /> Add Product
             </button>
           </div>
 
           {/* Products table */}
-          <div className="bg-white rounded-lg p-4 overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="min-w-0 overflow-x-auto rounded-lg bg-white p-4">
+            <table className="w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="border-b border-gray-200 text-left text-gray-500 text-xs uppercase">
                   <th className="py-2 pr-4">Product</th>
@@ -234,19 +241,26 @@ export function StockManagerDashboard() {
                         />
                         <button
                           type="button"
+                          disabled={stockSavingId === p.id}
                           onClick={async () => {
-                            const success = await setStockQuantity(p.id, Number(stockDraft[p.id] ?? p.stock));
-                            if (success) {
-                              setStockDraft((draft) => {
-                                const next = { ...draft };
-                                delete next[p.id];
-                                return next;
-                              });
+                            setStockSavingId(p.id);
+                            try {
+                              const success = await setStockQuantity(p.id, Number(stockDraft[p.id] ?? p.stock));
+                              if (success) {
+                                setStockDraft((draft) => {
+                                  const next = { ...draft };
+                                  delete next[p.id];
+                                  return next;
+                                });
+                              }
+                            } finally {
+                              setStockSavingId(null);
                             }
                           }}
-                          className="text-xs text-blue-700 hover:underline"
+                          className="inline-flex items-center gap-1 text-xs text-blue-700 hover:underline disabled:opacity-60"
                         >
-                          Set
+                          {stockSavingId === p.id && <LoadingSpinner className="h-3 w-3" />}
+                          {stockSavingId === p.id ? 'Saving' : 'Set'}
                         </button>
                       </div>
                     </td>
@@ -256,13 +270,20 @@ export function StockManagerDashboard() {
                         <button onClick={() => { setEditingProduct(p); setView('edit'); }} className="text-blue-600 hover:text-blue-800" aria-label={`Edit ${p.name}`}><Pencil size={16} /></button>
                         {user.role !== 'stock_manager' && (
                           <button
+                            disabled={archivingProductId === p.id}
                             onClick={async () => {
-                              if (confirm(`Archive "${p.name}"?`)) await deleteProduct(p.id);
+                              if (!confirm(`Archive "${p.name}"?`)) return;
+                              setArchivingProductId(p.id);
+                              try {
+                                await deleteProduct(p.id);
+                              } finally {
+                                setArchivingProductId(null);
+                              }
                             }}
-                            className="text-red-600 hover:text-red-800"
+                            className="text-red-600 hover:text-red-800 disabled:opacity-60"
                             aria-label={`Archive ${p.name}`}
                           >
-                            <X size={16} />
+                            {archivingProductId === p.id ? <LoadingSpinner /> : <X size={16} />}
                           </button>
                         )}
                       </div>
@@ -347,7 +368,7 @@ function ProductForm({ initial, categoryOptions, saveError, clearError, uploadIm
   const [price, setPrice] = useState(initial?.price.toString() || '');
   const [mrp, setMrp] = useState(initial?.mrp.toString() || '');
   const [stock, setStock] = useState(initial?.stock.toString() || '0');
-  const [rating, setRating] = useState(initial?.rating.toString() || '');
+  const [rating, setRating] = useState(0);
   const [imageUrls, setImageUrls] = useState<string[]>(initial?.images || []);
   const [selectedImages, setSelectedImages] = useState<SelectedProductImage[]>([]);
   const [imageError, setImageError] = useState<string | null>(null);
@@ -396,8 +417,8 @@ function ProductForm({ initial, categoryOptions, saveError, clearError, uploadIm
       setImageError(`A product can have at most ${MAX_PRODUCT_IMAGES} images. Remove images before saving.`);
       return;
     }
-    if (rating.trim() && (!Number.isFinite(Number(rating)) || Number(rating) < 0 || Number(rating) > 5)) {
-      setSubmitError('Initial displayed rating must be between 0 and 5.');
+    if (!initial && (!Number.isInteger(rating) || rating < 0 || rating > 5)) {
+      setSubmitError('Initial rating must be between 0 and 5.');
       return;
     }
     submittingRef.current = true;
@@ -413,7 +434,7 @@ function ProductForm({ initial, categoryOptions, saveError, clearError, uploadIm
       price: Number(price),
       mrp: Number(mrp),
       stock: Number(stock),
-      ...(rating.trim() ? { rating: Number(rating) } : {}),
+      ...(!initial && rating > 0 ? { rating } : {}),
       images: imageUrls.filter((url) => url.trim()),
       features: features.filter((f) => f.trim()),
     };
@@ -441,65 +462,85 @@ function ProductForm({ initial, categoryOptions, saveError, clearError, uploadIm
   };
 
   return (
-    <div className="bg-white rounded-lg p-6 max-w-2xl">
+    <div className="w-full min-w-0 max-w-2xl rounded-lg bg-white p-4 sm:p-6">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-bold text-gray-900">{initial ? 'Edit Product' : 'Add New Product'}</h2>
         <button type="button" onClick={onCancel} disabled={submissionStatus !== 'idle'} aria-label="Close product form" className="text-gray-400 hover:text-gray-600 disabled:opacity-50"><X size={20} /></button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="min-w-0 space-y-4">
         <div>
           <label className="text-sm font-medium text-gray-700 block mb-1">Product Name</label>
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)} required className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]" />
+          <input type="text" value={name} onChange={(e) => setName(e.target.value)} required className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]" />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className="text-sm font-medium text-gray-700 block mb-1">Category</label>
-            <select required value={category} onChange={(e) => setCategory(e.target.value)} className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]">
+            <select required value={category} onChange={(e) => setCategory(e.target.value)} className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]">
               {!category && <option value="">Select category</option>}
               {categoryOptions.map((categoryOption) => <option key={categoryOption.id || categoryOption.name} value={categoryOption.name}>{categoryOption.name}</option>)}
             </select>
           </div>
           <div>
             <label className="text-sm font-medium text-gray-700 block mb-1">Brand</label>
-            <input type="text" value={brand} onChange={(e) => setBrand(e.target.value)} required className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]" />
+            <input type="text" value={brand} onChange={(e) => setBrand(e.target.value)} required className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]" />
           </div>
         </div>
+
+        {!initial && (
+          <div>
+            <label className="text-sm font-medium text-gray-700 block mb-1">Initial rating (optional)</label>
+            <div role="group" aria-label="Initial product rating" className="flex flex-wrap items-center gap-1">
+              {[1, 2, 3, 4, 5].map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setRating(value)}
+                  disabled={submissionStatus !== 'idle'}
+                  aria-label={`${value} ${value === 1 ? 'star' : 'stars'}`}
+                  aria-pressed={rating === value}
+                  className="rounded p-1 text-[#ffa41c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f08804] disabled:opacity-60"
+                >
+                  <Star size={24} fill={value <= rating ? 'currentColor' : 'none'} />
+                </button>
+              ))}
+              <span className="ml-2 text-sm text-gray-600">
+                {rating ? `${rating} out of 5` : 'Select 1 to 5 stars'}
+              </span>
+              {rating > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setRating(0)}
+                  disabled={submissionStatus !== 'idle'}
+                  className="ml-2 text-xs text-gray-600 underline disabled:opacity-60"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <p className="mt-1 text-xs text-gray-500">Sets the initial displayed rating for this new product.</p>
+          </div>
+        )}
 
         <div>
           <label className="text-sm font-medium text-gray-700 block mb-1">Description</label>
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} required rows={3} className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]" />
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} required rows={3} className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]" />
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
             <label className="text-sm font-medium text-gray-700 block mb-1">Selling Price (₹)</label>
-            <input type="number" value={price} onChange={(e) => setPrice(e.target.value)} required min="0" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]" />
+            <input type="number" value={price} onChange={(e) => setPrice(e.target.value)} required min="0" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]" />
           </div>
           <div>
             <label className="text-sm font-medium text-gray-700 block mb-1">MRP (₹)</label>
-            <input type="number" value={mrp} onChange={(e) => setMrp(e.target.value)} required min="0" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]" />
+            <input type="number" value={mrp} onChange={(e) => setMrp(e.target.value)} required min="0" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]" />
           </div>
           <div>
             <label className="text-sm font-medium text-gray-700 block mb-1">Stock Units</label>
-            <input type="number" value={stock} onChange={(e) => setStock(e.target.value)} required min="0" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]" />
+            <input type="number" value={stock} onChange={(e) => setStock(e.target.value)} required min="0" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]" />
           </div>
-        </div>
-
-        <div>
-          <label htmlFor="initial-product-rating" className="text-sm font-medium text-gray-700 block mb-1">Initial displayed rating (optional)</label>
-          <input
-            id="initial-product-rating"
-            type="number"
-            value={rating}
-            onChange={(event) => setRating(event.target.value)}
-            min="0"
-            max="5"
-            step="0.1"
-            className="w-full max-w-xs border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#febd69]"
-          />
-          <p className="mt-1 text-xs text-gray-500">Sets the product’s initial displayed rating. This does not create customer reviews.</p>
         </div>
 
         <div>
@@ -537,7 +578,7 @@ function ProductForm({ initial, categoryOptions, saveError, clearError, uploadIm
               type="button"
               disabled={submissionStatus !== 'idle'}
               onClick={() => fileInputRef.current?.click()}
-              className="mt-3 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[#febd69] disabled:opacity-50"
+              className="mt-3 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[#9de8e1] disabled:opacity-50"
             >
               Choose images
             </button>
@@ -581,7 +622,7 @@ function ProductForm({ initial, categoryOptions, saveError, clearError, uploadIm
                     onChange={(event) => updateImageUrl(i, event.target.value)}
                     placeholder="https://example.com/image.jpg"
                     aria-label={`Product image URL ${i + 1}`}
-                    className="flex-1 border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                    className="flex-1 border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
                   />
                   <button
                     type="button"
@@ -620,7 +661,7 @@ function ProductForm({ initial, categoryOptions, saveError, clearError, uploadIm
                   value={feat}
                   onChange={(e) => setFeatures(features.map((f, idx) => idx === i ? e.target.value : f))}
                   placeholder="Product feature"
-                  className="flex-1 border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                  className="flex-1 border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
                 />
                 {features.length > 1 && (
                   <button type="button" onClick={() => setFeatures(features.filter((_, idx) => idx !== i))} className="text-red-600 hover:text-red-800 px-2">
@@ -651,7 +692,8 @@ function ProductForm({ initial, categoryOptions, saveError, clearError, uploadIm
         )}
 
         <div className="flex gap-3 pt-2">
-          <button type="submit" disabled={submissionStatus !== 'idle'} className="bg-[#ffd814] hover:bg-[#f7ca00] disabled:opacity-60 text-gray-900 font-medium py-2.5 px-6 rounded-full border border-[#fcd200]">
+          <button type="submit" disabled={submissionStatus !== 'idle'} className="bg-[#9de8e1] hover:bg-[#75d8d0] disabled:opacity-60 text-gray-900 font-medium py-2.5 px-6 rounded-full border border-[#75d8d0]">
+            {submissionStatus !== 'idle' && <LoadingSpinner />}
             {submissionStatus === 'uploading' ? 'Uploading…' : submissionStatus === 'saving' ? 'Saving…' : initial ? 'Save Changes' : 'Add Product'}
           </button>
           <button type="button" disabled={submissionStatus !== 'idle'} onClick={onCancel} className="text-gray-600 hover:text-gray-800 font-medium py-2.5 px-6 disabled:opacity-50">

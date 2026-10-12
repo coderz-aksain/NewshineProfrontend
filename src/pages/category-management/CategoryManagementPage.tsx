@@ -9,7 +9,7 @@ export function CategoryManagementPage() {
   if (!user || !canManageCategories(user.role)) {
     return (
       <DashboardShell title="Access Denied" role={user?.role || 'customer'}>
-        <p className="text-gray-600">Category management is available to stock managers and super admins.</p>
+        <p className="max-w-prose break-words text-gray-600">Category management is available to stock managers and super admins.</p>
         <Link to="/login" className="mt-2 inline-block text-blue-600 hover:underline">Sign in</Link>
       </DashboardShell>
     );

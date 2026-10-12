@@ -3,6 +3,7 @@ import { Image, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import type { Category } from '@/types';
 import { ApiError } from '@/services/api';
+import { LoadingIndicator, LoadingSpinner } from '@/components/LoadingIndicator';
 
 type CategoryDraft = { name: string; description: string; imageUrl: string };
 const emptyDraft: CategoryDraft = { name: '', description: '', imageUrl: '' };
@@ -15,6 +16,7 @@ export function CategoryManagement() {
   const [operationSuccess, setOperationSuccess] = useState<string | null>(null);
   const [deleteConflictCount, setDeleteConflictCount] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const savingRef = useRef(false);
 
   const resetForm = () => {
@@ -67,6 +69,7 @@ export function CategoryManagement() {
     if (!window.confirm(`Delete “${category.name}”? This cannot be undone.`)) return;
     savingRef.current = true;
     setSaving(true);
+    setDeletingId(category.id);
     setOperationError(null);
     setOperationSuccess(null);
     setDeleteConflictCount(null);
@@ -82,11 +85,12 @@ export function CategoryManagement() {
     } finally {
       savingRef.current = false;
       setSaving(false);
+      setDeletingId(null);
     }
   };
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <div>
         <h2 className="text-xl font-bold text-gray-900">Category management</h2>
         <p className="mt-1 text-sm text-gray-600">Manage storefront categories and their product assignments.</p>
@@ -105,14 +109,14 @@ export function CategoryManagement() {
       )}
       {operationSuccess && <p role="status" aria-live="polite" className="rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800">{operationSuccess}</p>}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <section aria-label="Category list" className="overflow-hidden rounded-md border border-gray-200 bg-white">
           <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
             <h3 className="font-semibold text-gray-900">Categories</h3>
             <span className="text-xs text-gray-500">{categories.length} total</span>
           </div>
           {categoriesLoading && categories.length === 0 ? (
-            <p role="status" className="px-4 py-8 text-center text-sm text-gray-500">Loading categories...</p>
+            <LoadingIndicator label="Loading categories..." className="px-4 py-8" />
           ) : categories.length === 0 ? (
             <div className="px-4 py-10 text-center">
               <p className="text-sm font-medium text-gray-800">No categories yet</p>
@@ -132,12 +136,14 @@ export function CategoryManagement() {
                       <h4 className="truncate text-sm font-semibold text-gray-900">{category.name}</h4>
                       {!category.id && <span className="rounded bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500">Legacy · read-only</span>}
                     </div>
-                    <p className="text-xs text-gray-500">{category.description || 'No description'} · {category.productCount ?? category.count} products</p>
+                    <p className="break-words text-xs text-gray-500">{category.description || 'No description'} · {category.productCount ?? category.count} products</p>
                   </div>
                   {category.id && (
                     <div className="flex shrink-0 items-center gap-1">
                       <button type="button" disabled={saving} onClick={() => startEdit(category)} aria-label={`Edit ${category.name}`} className="rounded p-2 text-gray-600 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f08804] disabled:opacity-50"><Pencil size={16} /></button>
-                      <button type="button" disabled={saving} onClick={() => void handleDelete(category)} aria-label={`Delete ${category.name}`} className="rounded p-2 text-red-600 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600 disabled:opacity-50"><Trash2 size={16} /></button>
+                      <button type="button" disabled={saving} onClick={() => void handleDelete(category)} aria-label={`Delete ${category.name}`} className="rounded p-2 text-red-600 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600 disabled:opacity-50">
+                        {deletingId === category.id ? <LoadingSpinner /> : <Trash2 size={16} />}
+                      </button>
                     </div>
                   )}
                 </li>
@@ -154,18 +160,18 @@ export function CategoryManagement() {
           <form onSubmit={(event) => void handleSubmit(event)} className="space-y-3">
             <label className="block">
               <span className="text-sm font-medium text-gray-700">Name</span>
-              <input autoFocus={Boolean(editingId)} type="text" required maxLength={80} value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f08804]" />
+              <input autoFocus={Boolean(editingId)} type="text" required maxLength={80} value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} className="mt-1 w-full min-w-0 rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f08804]" />
             </label>
             <label className="block">
               <span className="text-sm font-medium text-gray-700">Description <span className="font-normal text-gray-400">(optional)</span></span>
-              <textarea rows={3} maxLength={500} value={draft.description} onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f08804]" />
+              <textarea rows={3} maxLength={500} value={draft.description} onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} className="mt-1 w-full min-w-0 rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f08804]" />
             </label>
             <label className="block">
               <span className="text-sm font-medium text-gray-700">Image URL <span className="font-normal text-gray-400">(optional)</span></span>
-              <input type="url" value={draft.imageUrl} onChange={(event) => setDraft((current) => ({ ...current, imageUrl: event.target.value }))} placeholder="https://example.com/category.jpg" className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f08804]" />
+              <input type="url" value={draft.imageUrl} onChange={(event) => setDraft((current) => ({ ...current, imageUrl: event.target.value }))} placeholder="https://example.com/category.jpg" className="mt-1 w-full min-w-0 rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f08804]" />
             </label>
-            <button type="submit" disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-md bg-[#ffd814] px-4 py-2 text-sm font-semibold text-gray-900 hover:bg-[#f7ca00] disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f08804] focus-visible:ring-offset-2">
-              {editingId ? <Pencil size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
+            <button type="submit" disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-md bg-[#9de8e1] px-4 py-2 text-sm font-semibold text-gray-900 hover:bg-[#75d8d0] disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f08804] focus-visible:ring-offset-2">
+              {saving ? <LoadingSpinner /> : editingId ? <Pencil size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
               {saving ? 'Saving...' : editingId ? 'Save changes' : 'Create category'}
             </button>
           </form>

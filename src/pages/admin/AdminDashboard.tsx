@@ -3,6 +3,7 @@ import { useStore } from '@/context/StoreContext';
 import { useAuth } from '@/context/AuthContext';
 import { Link, useRouter } from '@/context/RouterContext';
 import { DashboardShell } from '@/components/DashboardShell';
+import { LoadingIndicator, LoadingSpinner } from '@/components/LoadingIndicator';
 import { formatINR, formatDate } from '@/utils/format';
 import type { OrderStatus } from '@/types';
 import { DollarSign, Package, ShoppingCart, Users, TrendingUp, AlertTriangle, Boxes, Truck, Check, X, Search, Upload, type LucideIcon } from 'lucide-react';
@@ -51,6 +52,7 @@ export function AdminDashboard() {
   const [stockSnapshot, setStockSnapshot] = useState<unknown>(null);
   const [operationError, setOperationError] = useState<string | null>(null);
   const [operationLoading, setOperationLoading] = useState(false);
+  const [orderMutationId, setOrderMutationId] = useState<string | null>(null);
   const [adminRefresh, setAdminRefresh] = useState(0);
   const [editingAdId, setEditingAdId] = useState<string | null>(null);
   const [selectedAdImage, setSelectedAdImage] = useState<SelectedProductImage | null>(null);
@@ -109,6 +111,15 @@ export function AdminDashboard() {
     setAdSubmissionStatus('idle');
     setEditingAdId(null);
     setAdDraft({ title: '', description: '', imageUrl: '', targetUrl: '', placement: 'hero', startAt: '', endAt: '', isActive: true });
+  };
+
+  const runOrderMutation = async (orderId: string, action: () => Promise<unknown>) => {
+    setOrderMutationId(orderId);
+    try {
+      await action();
+    } finally {
+      setOrderMutationId(null);
+    }
   };
 
   useEffect(() => {
@@ -222,18 +233,24 @@ export function AdminDashboard() {
   ];
 
   return (
-    <DashboardShell title="Admin Dashboard" role={user.role} navItems={navItems} activeNav={view} onNavChange={(k) => setView(k as View)}>
+    <DashboardShell
+      title={user.role === 'super_admin' ? 'SUPER ADMIN DASHBOARD' : 'ADMIN DASHBOARD'}
+      role={user.role}
+      navItems={navItems}
+      activeNav={view}
+      onNavChange={(k) => setView(k as View)}
+    >
       {operationError && <p role="alert" className="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{operationError}</p>}
       {canManageCategories(user.role) && user.role === 'super_admin' && (
         <div className="mb-4 flex justify-end">
           <Link to="/categories" className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f08804]">Manage Categories</Link>
         </div>
       )}
-      {operationLoading && <p className="mb-3 text-sm text-gray-500">Loading admin data...</p>}
+      {operationLoading && <LoadingIndicator label="Loading admin data..." className="mb-3 justify-start" />}
       {view === 'overview' && (
         <div className="space-y-4">
           {/* Revenue cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <RevenueCard icon={DollarSign} label="Total Revenue" value={formatINR(totalRevenue)} sub={`${orders.filter((o) => o.paymentStatus === 'paid').length} paid orders`} color="bg-green-50 text-green-600" />
             <RevenueCard icon={ShoppingCart} label="Total Orders" value={totalOrders.toString()} sub={`${deliveredOrders} delivered`} color="bg-blue-50 text-blue-600" />
             <RevenueCard icon={Package} label="Products" value={products.length.toString()} sub={`${outOfStockCount} out of stock`} color="bg-purple-50 text-purple-600" />
@@ -252,7 +269,7 @@ export function AdminDashboard() {
                   </div>
                   <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-gradient-to-r from-[#f08804] to-[#febd69] rounded-full transition-all"
+                      className="h-full bg-gradient-to-r from-[#f08804] to-[#9de8e1] rounded-full transition-all"
                       style={{ width: `${(rev / maxCategoryRevenue) * 100}%` }}
                     />
                   </div>
@@ -262,7 +279,7 @@ export function AdminDashboard() {
           </div>
 
           {/* Order status + stock alerts */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="bg-white rounded-lg p-4">
               <h2 className="text-lg font-bold text-gray-900 mb-3">Order Status Distribution</h2>
               <div className="space-y-2">
@@ -284,7 +301,7 @@ export function AdminDashboard() {
 
             <div className="bg-white rounded-lg p-4">
               <h2 className="text-lg font-bold text-gray-900 mb-3">Stock Alerts</h2>
-              <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="grid grid-cols-1 gap-3 text-center sm:grid-cols-3">
                 <div className="bg-green-50 rounded-lg p-3">
                   <p className="text-2xl font-bold text-green-700">{products.filter((p) => p.stock > stockThreshold).length}</p>
                   <p className="text-xs text-green-600">In Stock</p>
@@ -318,7 +335,7 @@ export function AdminDashboard() {
               <button onClick={() => setView('orders')} className="text-sm text-blue-600 hover:underline">View all →</button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[760px] text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 text-left text-gray-500 text-xs uppercase">
                     <th className="py-2 pr-4">Order ID</th>
@@ -367,21 +384,21 @@ export function AdminDashboard() {
                 placeholder="Search by order ID or customer..."
                 value={orderSearch}
                 onChange={(e) => setOrderSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
               />
             </div>
             <select
               value={orderStatusFilter}
               onChange={(e) => setOrderStatusFilter(e.target.value)}
-              className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+              className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
             >
               <option value="all">All Statuses</option>
               {Object.entries(statusLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </div>
 
-          <div className="bg-white rounded-lg p-4 overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="min-w-0 overflow-x-auto rounded-lg bg-white p-4">
+            <table className="w-full min-w-[1120px] text-sm">
               <thead>
                 <tr className="border-b border-gray-200 text-left text-gray-500 text-xs uppercase">
                   <th className="py-2 pr-4">Order ID</th>
@@ -416,30 +433,38 @@ export function AdminDashboard() {
                       </span>
                     </td>
                     <td className="py-3 pr-4">
-                      <select
-                        aria-label={`Assign delivery partner for ${o.id}`}
-                        value={o.deliveryPartnerId || ''}
-                        onChange={(event) => {
-                          if (event.target.value) void assignOrder(o.id, event.target.value);
-                        }}
-                        className="max-w-40 border border-gray-300 rounded px-2 py-1 text-xs"
-                      >
-                        <option value="">{o.deliveryPartnerName || 'Unassigned'}</option>
-                        {deliveryPartners.filter((partner) => partner.isActive).map((partner) => (
-                          <option key={partner.id} value={partner.id}>{partner.name}</option>
-                        ))}
-                      </select>
+                      <div className="flex items-center gap-2">
+                        <select
+                          aria-label={`Assign delivery partner for ${o.id}`}
+                          value={o.deliveryPartnerId || ''}
+                          disabled={orderMutationId === o.id}
+                          onChange={(event) => {
+                            if (event.target.value) {
+                              const deliveryPartnerId = event.target.value;
+                              void runOrderMutation(o.id, () => assignOrder(o.id, deliveryPartnerId));
+                            }
+                          }}
+                          className="max-w-40 border border-gray-300 rounded px-2 py-1 text-xs disabled:opacity-60"
+                        >
+                          <option value="">{o.deliveryPartnerName || 'Unassigned'}</option>
+                          {deliveryPartners.filter((partner) => partner.isActive).map((partner) => (
+                            <option key={partner.id} value={partner.id}>{partner.name}</option>
+                          ))}
+                        </select>
+                        {orderMutationId === o.id && <LoadingSpinner />}
+                      </div>
                     </td>
                     <td className="py-3 pr-4">
                       <select
                         aria-label={`Update status for ${o.id}`}
                         defaultValue=""
+                        disabled={orderMutationId === o.id}
                         onChange={(event) => {
                           const status = event.target.value as OrderStatus;
-                          if (status === 'cancelled') void cancelOrder(o.id);
-                          else if (status) void updateOrderStatus(o.id, status);
+                          if (status === 'cancelled') void runOrderMutation(o.id, () => cancelOrder(o.id));
+                          else if (status) void runOrderMutation(o.id, () => updateOrderStatus(o.id, status));
                         }}
-                        className="max-w-40 border border-gray-300 rounded px-2 py-1 text-xs"
+                        className="max-w-40 border border-gray-300 rounded px-2 py-1 text-xs disabled:opacity-60"
                       >
                         <option value="">No change</option>
                         {(adminStatusOptions[o.status] || []).map((status) => (
@@ -462,17 +487,17 @@ export function AdminDashboard() {
       {view === 'stock' && (
         <div className="space-y-4">
           <div className="flex justify-end">
-            <Link to="/stock_manager" className="rounded-full border border-[#fcd200] bg-[#ffd814] px-4 py-2 text-sm font-medium">Manage Products</Link>
+            <Link to="/stock_manager" className="rounded-full border border-[#75d8d0] bg-[#9de8e1] px-4 py-2 text-sm font-medium">Manage Products</Link>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <RevenueCard icon={Package} label="Total Products" value={products.length.toString()} sub="in catalog" color="bg-blue-50 text-blue-600" />
             <RevenueCard icon={Boxes} label="In Stock" value={products.filter((p) => p.stock > stockThreshold).length.toString()} sub="healthy" color="bg-green-50 text-green-600" />
             <RevenueCard icon={AlertTriangle} label="Low / Out" value={(lowStockCount + outOfStockCount).toString()} sub="needs attention" color="bg-red-50 text-red-600" />
             <RevenueCard icon={DollarSign} label="Stock Value" value={formatINR(totalStockValue)} sub="at selling price" color="bg-purple-50 text-purple-600" />
           </div>
 
-          <div className="bg-white rounded-lg p-4 overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="min-w-0 overflow-x-auto rounded-lg bg-white p-4">
+            <table className="w-full min-w-[820px] text-sm">
               <thead>
                 <tr className="border-b border-gray-200 text-left text-gray-500 text-xs uppercase">
                   <th className="py-2 pr-4">Product</th>
@@ -521,15 +546,15 @@ export function AdminDashboard() {
 
       {view === 'delivery' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <RevenueCard icon={Truck} label="Out for Delivery" value={orders.filter((o) => o.status === 'out_for_delivery').length.toString()} sub="in transit" color="bg-purple-50 text-purple-600" />
             <RevenueCard icon={Check} label="Delivered" value={deliveredOrders.toString()} sub="completed" color="bg-green-50 text-green-600" />
             <RevenueCard icon={Users} label="Delivery Partners" value={deliveryPartners.filter((partner) => partner.isActive).length.toString()} sub="active" color="bg-blue-50 text-blue-600" />
           </div>
 
-          <div className="bg-white rounded-lg p-4 overflow-x-auto">
+          <div className="min-w-0 overflow-x-auto rounded-lg bg-white p-4">
             <h2 className="text-lg font-bold text-gray-900 mb-3">Delivery Assignments</h2>
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[800px] text-sm">
               <thead>
                 <tr className="border-b border-gray-200 text-left text-gray-500 text-xs uppercase">
                   <th className="py-2 pr-4">Order ID</th>
@@ -562,9 +587,9 @@ export function AdminDashboard() {
       )}
 
       {view === 'users' && (
-        <div className="bg-white rounded-lg p-4 overflow-x-auto">
+        <div className="min-w-0 overflow-x-auto rounded-lg bg-white p-4">
           <h2 className="text-lg font-bold text-gray-900 mb-3">User Accounts</h2>
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-b border-gray-200 text-left text-gray-500 text-xs uppercase">
                 <th className="py-2 pr-4">Name</th>
@@ -627,7 +652,7 @@ export function AdminDashboard() {
       {view === 'ads' && (
         <div className="space-y-4">
           <form
-            className="bg-white rounded-lg p-4 grid grid-cols-1 md:grid-cols-2 gap-3"
+            className="grid min-w-0 grid-cols-1 gap-3 rounded-lg bg-white p-4 md:grid-cols-2"
             onSubmit={async (event) => {
               event.preventDefault();
               if (adSubmittingRef.current) return;
@@ -662,8 +687,8 @@ export function AdminDashboard() {
             }}
           >
             <h2 className="md:col-span-2 text-lg font-bold text-gray-900">{editingAdId ? 'Edit Advertisement' : 'Create Advertisement'}</h2>
-            <input required placeholder="Title" value={adDraft.title} onChange={(event) => setAdDraft({ ...adDraft, title: event.target.value })} className="border border-gray-300 rounded px-3 py-2 text-sm" />
-            <select required value={adDraft.placement} onChange={(event) => setAdDraft({ ...adDraft, placement: event.target.value })} className="border border-gray-300 rounded px-3 py-2 text-sm">
+            <input required placeholder="Title" value={adDraft.title} onChange={(event) => setAdDraft({ ...adDraft, title: event.target.value })} className="min-w-0 rounded border border-gray-300 px-3 py-2 text-sm" />
+            <select required value={adDraft.placement} onChange={(event) => setAdDraft({ ...adDraft, placement: event.target.value })} className="min-w-0 rounded border border-gray-300 px-3 py-2 text-sm">
               <option value="hero">Hero</option>
               <option value="banner">Banner</option>
               <option value="sidebar">Sidebar</option>
@@ -700,7 +725,7 @@ export function AdminDashboard() {
                   type="button"
                   disabled={adSubmissionStatus !== 'idle'}
                   onClick={() => adImageInputRef.current?.click()}
-                  className="mt-3 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[#febd69] disabled:opacity-50"
+                  className="mt-3 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[#9de8e1] disabled:opacity-50"
                 >
                   Choose image
                 </button>
@@ -744,8 +769,8 @@ export function AdminDashboard() {
                 />
               </label>
             </div>
-            <input type="url" placeholder="Target URL" value={adDraft.targetUrl} onChange={(event) => setAdDraft({ ...adDraft, targetUrl: event.target.value })} className="border border-gray-300 rounded px-3 py-2 text-sm" />
-            <input placeholder="Description" value={adDraft.description} onChange={(event) => setAdDraft({ ...adDraft, description: event.target.value })} className="border border-gray-300 rounded px-3 py-2 text-sm" />
+            <input type="url" placeholder="Target URL" value={adDraft.targetUrl} onChange={(event) => setAdDraft({ ...adDraft, targetUrl: event.target.value })} className="min-w-0 rounded border border-gray-300 px-3 py-2 text-sm" />
+            <input placeholder="Description" value={adDraft.description} onChange={(event) => setAdDraft({ ...adDraft, description: event.target.value })} className="min-w-0 rounded border border-gray-300 px-3 py-2 text-sm" />
             <div className="flex gap-3">
               <label className="flex-1 text-xs text-gray-600">Starts
                 <input type="datetime-local" value={adDraft.startAt} onChange={(event) => setAdDraft({ ...adDraft, startAt: event.target.value })} className="mt-1 w-full border border-gray-300 rounded px-2 py-1.5 text-sm" />
@@ -759,7 +784,8 @@ export function AdminDashboard() {
               Active
             </label>
             <div className="flex items-center gap-3">
-              <button type="submit" disabled={adSubmissionStatus !== 'idle'} className="w-fit rounded-full border border-[#fcd200] bg-[#ffd814] px-5 py-2 text-sm font-medium disabled:opacity-60">
+              <button type="submit" disabled={adSubmissionStatus !== 'idle'} className="w-fit rounded-full border border-[#75d8d0] bg-[#9de8e1] px-5 py-2 text-sm font-medium disabled:opacity-60">
+                {adSubmissionStatus !== 'idle' && <LoadingSpinner className="mr-1 h-3.5 w-3.5 align-[-2px]" />}
                 {adSubmissionStatus === 'uploading' ? 'Uploading image…' : adSubmissionStatus === 'saving' ? 'Saving…' : editingAdId ? 'Save Changes' : 'Create Ad'}
               </button>
               {editingAdId && <button type="button" disabled={adSubmissionStatus !== 'idle'} onClick={resetAdvertisementDraft} className="text-sm text-gray-600 hover:underline disabled:opacity-50">Cancel</button>}

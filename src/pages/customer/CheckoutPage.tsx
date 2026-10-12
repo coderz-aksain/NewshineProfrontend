@@ -8,6 +8,7 @@ import type { Order } from '@/types';
 import { Check, CreditCard, Lock, Truck, ChevronRight } from 'lucide-react';
 import { api, type RazorpayOrderSession, type RazorpayPaymentResult } from '@/services/api';
 import { loadRazorpayScript, openRazorpayCheckout } from './razorpayCheckout';
+import { LoadingSpinner } from '@/components/LoadingIndicator';
 
 export function CheckoutPage() {
   const { items, subtotal, clearCart } = useCart();
@@ -40,10 +41,10 @@ export function CheckoutPage() {
 
   if (items.length === 0 && step !== 'success') {
     return (
-      <div className="bg-[#eaeded] min-h-screen flex items-center justify-center">
-        <div className="bg-white rounded-lg p-8 text-center max-w-md">
+      <div className="bg-[#edf4f4] min-h-screen flex items-center justify-center">
+        <div className="mx-4 max-w-md rounded-lg bg-white p-6 text-center sm:p-8">
           <h1 className="text-xl font-bold text-gray-900">Your cart is empty</h1>
-          <Link to="/" className="inline-block mt-4 bg-[#ffd814] hover:bg-[#f7ca00] text-gray-900 font-medium py-2 px-6 rounded-full border border-[#fcd200]">
+          <Link to="/" className="inline-block mt-4 bg-[#9de8e1] hover:bg-[#75d8d0] text-gray-900 font-medium py-2 px-6 rounded-full border border-[#75d8d0]">
             Continue Shopping
           </Link>
         </div>
@@ -53,10 +54,10 @@ export function CheckoutPage() {
 
   if (!user || user.role !== 'customer') {
     return (
-      <div className="bg-[#eaeded] min-h-screen flex items-center justify-center">
-        <div className="bg-white rounded-lg p-8 text-center max-w-md">
+      <div className="bg-[#edf4f4] min-h-screen flex items-center justify-center">
+        <div className="mx-4 max-w-md rounded-lg bg-white p-6 text-center sm:p-8">
           <h1 className="text-xl font-bold text-gray-900">Please sign in as a customer to checkout</h1>
-          <Link to="/login" className="inline-block mt-4 bg-[#ffd814] hover:bg-[#f7ca00] text-gray-900 font-medium py-2 px-6 rounded-full border border-[#fcd200]">
+          <Link to="/login" className="inline-block mt-4 bg-[#9de8e1] hover:bg-[#75d8d0] text-gray-900 font-medium py-2 px-6 rounded-full border border-[#75d8d0]">
             Sign In
           </Link>
         </div>
@@ -170,8 +171,8 @@ export function CheckoutPage() {
 
   if (step === 'success') {
     return (
-      <div className="bg-[#eaeded] min-h-screen flex items-center justify-center px-4">
-        <div className="bg-white rounded-lg p-8 max-w-lg w-full text-center">
+      <div className="bg-[#edf4f4] min-h-screen flex items-center justify-center px-4">
+        <div className="w-full max-w-lg rounded-lg bg-white p-5 text-center sm:p-8">
           <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
             <Check size={32} className="text-green-600" />
           </div>
@@ -182,15 +183,15 @@ export function CheckoutPage() {
               : 'Thank you for shopping with ShinePro. Pay with cash when your order is delivered.'}
           </p>
           <div className="bg-gray-50 rounded-lg p-4 mt-4 text-left">
-            <div className="flex justify-between text-sm py-1">
+            <div className="flex flex-wrap justify-between gap-x-3 py-1 text-sm">
               <span className="text-gray-500">Order ID</span>
-              <span className="font-semibold">{completedOrder?.id || completedOrderId}</span>
+              <span className="break-all text-right font-semibold">{completedOrder?.id || completedOrderId}</span>
             </div>
-            {completedOrder && <div className="flex justify-between text-sm py-1">
+            {completedOrder && <div className="flex flex-wrap justify-between gap-x-3 py-1 text-sm">
               <span className="text-gray-500">Total Amount</span>
               <span className="font-semibold">{formatINR(completedOrder.total)}</span>
             </div>}
-            <div className="flex justify-between text-sm py-1">
+            <div className="flex flex-wrap justify-between gap-x-3 py-1 text-sm">
               <span className="text-gray-500">Payment</span>
               <span className="font-semibold">{completedPaymentMethod === 'razorpay' ? 'Razorpay' : 'Cash on Delivery'}</span>
             </div>
@@ -201,8 +202,8 @@ export function CheckoutPage() {
           </div>
           {orderError && <p role="status" className="mt-3 text-left text-sm text-amber-700">{orderError}</p>}
           <p className="text-sm text-gray-600 mt-4">Estimated delivery: 2-3 business days</p>
-          <div className="flex gap-3 mt-6">
-            <Link to="/orders" className="flex-1 bg-[#ffd814] hover:bg-[#f7ca00] text-gray-900 font-medium py-2.5 rounded-full border border-[#fcd200]">
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <Link to="/orders" className="flex-1 bg-[#9de8e1] hover:bg-[#75d8d0] text-gray-900 font-medium py-2.5 rounded-full border border-[#75d8d0]">
               View Orders
             </Link>
             <Link to="/" className="flex-1 bg-white hover:bg-gray-50 text-gray-900 font-medium py-2.5 rounded-full border border-gray-300">
@@ -221,22 +222,22 @@ export function CheckoutPage() {
   ];
 
   return (
-    <div className="bg-[#eaeded] min-h-screen">
+    <div className="bg-[#edf4f4] min-h-screen">
       <div className="max-w-5xl mx-auto px-4 py-4">
         <h1 className="text-2xl font-bold text-gray-900 mb-4">Checkout</h1>
 
         {/* Step indicator */}
-        <div className="flex items-center gap-2 mb-4 bg-white rounded-lg p-3">
+        <div className="mb-4 flex items-center gap-1 rounded-lg bg-white p-2 sm:gap-2 sm:p-3">
           {steps.map((s, idx) => {
             const Icon = s.icon;
             const isActive = step === s.key;
             const isPast = steps.findIndex((x) => x.key === step) > idx;
             return (
-              <div key={s.key} className="flex items-center gap-2 flex-1">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${isActive ? 'bg-[#f08804] text-white' : isPast ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-500'}`}>
+              <div key={s.key} className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2">
+                <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold sm:h-8 sm:w-8 ${isActive ? 'bg-[#f08804] text-white' : isPast ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-500'}`}>
                   {isPast ? <Check size={16} /> : <Icon size={16} />}
                 </div>
-                <span className={`text-sm ${isActive ? 'font-bold text-gray-900' : 'text-gray-500'}`}>{s.label}</span>
+                <span className={`min-w-0 text-xs sm:text-sm ${isActive ? 'font-bold text-gray-900' : 'text-gray-500'}`}>{s.label}</span>
                 {idx < steps.length - 1 && <ChevronRight size={16} className="text-gray-300 ml-auto" />}
               </div>
             );
@@ -247,7 +248,7 @@ export function CheckoutPage() {
           <div className="lg:col-span-8">
             {/* Address step */}
             {step === 'address' && (
-              <div className="bg-white rounded-lg p-4">
+              <div className="rounded-lg bg-white p-4">
                 <h2 className="text-lg font-bold text-gray-900 mb-4">Delivery Address</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <input
@@ -255,48 +256,48 @@ export function CheckoutPage() {
                     placeholder="Full Name"
                     value={address.fullName}
                     onChange={(e) => setAddress({ ...address, fullName: e.target.value })}
-                    className="border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                    className="min-w-0 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
                   />
                   <input
                     type="tel"
                     placeholder="Phone Number"
                     value={address.phone}
                     onChange={(e) => setAddress({ ...address, phone: e.target.value })}
-                    className="border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                    className="min-w-0 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
                   />
                   <input
                     type="text"
                     placeholder="Flat / House no, Building, Street"
                     value={address.line1}
                     onChange={(e) => setAddress({ ...address, line1: e.target.value })}
-                    className="border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69] md:col-span-2"
+                    className="min-w-0 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1] md:col-span-2"
                   />
                   <input
                     type="text"
                     placeholder="City"
                     value={address.city}
                     onChange={(e) => setAddress({ ...address, city: e.target.value })}
-                    className="border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                    className="min-w-0 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
                   />
                   <input
                     type="text"
                     placeholder="State"
                     value={address.state}
                     onChange={(e) => setAddress({ ...address, state: e.target.value })}
-                    className="border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                    className="min-w-0 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
                   />
                   <input
                     type="text"
                     placeholder="Pincode"
                     value={address.pincode}
                     onChange={(e) => setAddress({ ...address, pincode: e.target.value })}
-                    className="border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69] md:col-span-2"
+                    className="min-w-0 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1] md:col-span-2"
                   />
                 </div>
                 <button
                   onClick={() => setStep('payment')}
                   disabled={!address.fullName || !address.phone || !address.line1 || !address.city || !address.state || !address.pincode}
-                  className="mt-4 bg-[#ffd814] hover:bg-[#f7ca00] disabled:bg-gray-200 disabled:cursor-not-allowed text-gray-900 font-medium py-2.5 px-6 rounded-full border border-[#fcd200] transition-colors"
+                  className="mt-4 bg-[#9de8e1] hover:bg-[#75d8d0] disabled:bg-gray-200 disabled:cursor-not-allowed text-gray-900 font-medium py-2.5 px-6 rounded-full border border-[#75d8d0] transition-colors"
                 >
                   Continue to Payment
                 </button>
@@ -308,7 +309,7 @@ export function CheckoutPage() {
               <div className="bg-white rounded-lg p-4">
                 <h2 className="text-lg font-bold text-gray-900 mb-4">Payment Method</h2>
                 <div className="space-y-3">
-                  <label className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 ${paymentMethod === 'razorpay' ? 'border-[#f08804] bg-[#fff8e1]' : 'border-gray-200'}`}>
+                  <label className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 ${paymentMethod === 'razorpay' ? 'border-[#f08804] bg-[#d7f5f2]' : 'border-gray-200'}`}>
                     <input
                       type="radio"
                       name="paymentMethod"
@@ -323,7 +324,7 @@ export function CheckoutPage() {
                       <span className="mt-1 block text-xs text-gray-500">Pay securely with Razorpay (Test Mode).</span>
                     </span>
                   </label>
-                  <label className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 ${paymentMethod === 'cod' ? 'border-[#f08804] bg-[#fff8e1]' : 'border-gray-200'}`}>
+                  <label className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 ${paymentMethod === 'cod' ? 'border-[#f08804] bg-[#d7f5f2]' : 'border-gray-200'}`}>
                     <input
                       type="radio"
                       name="paymentMethod"
@@ -340,11 +341,11 @@ export function CheckoutPage() {
                   </label>
                 </div>
 
-                <div className="flex gap-3 mt-4">
+                <div className="mt-4 flex flex-wrap gap-3">
                   <button onClick={() => setStep('address')} className="text-sm text-gray-600 hover:underline px-4 py-2">← Back</button>
                   <button
                     onClick={() => setStep('review')}
-                    className="bg-[#ffd814] hover:bg-[#f7ca00] text-gray-900 font-medium py-2.5 px-6 rounded-full border border-[#fcd200]"
+                    className="bg-[#9de8e1] hover:bg-[#75d8d0] text-gray-900 font-medium py-2.5 px-6 rounded-full border border-[#75d8d0]"
                   >
                     Continue to Review
                   </button>
@@ -392,13 +393,14 @@ export function CheckoutPage() {
                   </div>
                 </div>
 
-                <div className="flex gap-3">
+                <div className="flex flex-wrap gap-3">
                   <button onClick={() => setStep('payment')} className="text-sm text-gray-600 hover:underline px-4 py-2">← Back</button>
                   <button
                     onClick={handlePlaceOrder}
                     disabled={processing}
                     className="flex-1 bg-[#ffa41c] hover:bg-[#fa8900] disabled:opacity-60 text-gray-900 font-medium py-2.5 rounded-full border border-[#ff8f00] transition-colors"
                   >
+                    {processing && <LoadingSpinner className="mr-2 h-4 w-4 align-[-3px]" />}
                     {checkoutStatus === 'creating' ? paymentMethod === 'cod' ? 'Placing Order…' : 'Creating Order…'
                       : checkoutStatus === 'loading' ? 'Loading Checkout…'
                         : checkoutStatus === 'payment' ? 'Razorpay Checkout Open'
@@ -414,7 +416,7 @@ export function CheckoutPage() {
 
           {/* Order summary */}
           <div className="lg:col-span-4">
-            <div className="bg-white rounded-lg p-4 sticky top-[110px]">
+            <div className="rounded-lg bg-white p-4 lg:sticky lg:top-[110px]">
               <h3 className="text-sm font-bold text-gray-900 mb-3">Order Summary</h3>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between text-gray-700">

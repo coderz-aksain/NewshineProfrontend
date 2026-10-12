@@ -3,6 +3,7 @@ import { useStore } from '@/context/StoreContext';
 import { useAuth } from '@/context/AuthContext';
 import { Link, useRouter } from '@/context/RouterContext';
 import { DashboardShell } from '@/components/DashboardShell';
+import { LoadingIndicator, LoadingSpinner } from '@/components/LoadingIndicator';
 import { formatINR, formatDateTime, formatDate } from '@/utils/format';
 import type { Order, OrderStatus } from '@/types';
 import { ApiError, api } from '@/services/api';
@@ -24,7 +25,7 @@ const statusLabels: Record<OrderStatus, string> = {
 export function DeliveryPartnerDashboard() {
   const { route } = useRouter();
   const { user } = useAuth();
-  const { orders, updateOrderStatus, confirmDelivery } = useStore();
+  const { orders, updateOrderStatus, confirmDelivery, loading: ordersLoading } = useStore();
   const [view, setView] = useState<View>('overview');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [confirmSendCode, setConfirmSendCode] = useState(false);
@@ -35,6 +36,7 @@ export function DeliveryPartnerDashboard() {
   const [otpMessageType, setOtpMessageType] = useState<'success' | 'error' | null>(null);
   const [sendingDeliveryCode, setSendingDeliveryCode] = useState(false);
   const [confirmingDelivery, setConfirmingDelivery] = useState(false);
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const deliveryActionInFlight = useRef(false);
 
   useEffect(() => {
@@ -70,6 +72,14 @@ export function DeliveryPartnerDashboard() {
     );
   }
 
+  if (ordersLoading && orders.length === 0) {
+    return (
+      <DashboardShell title="Delivery Partner Dashboard" role={user.role}>
+        <LoadingIndicator label="Loading assigned deliveries..." className="min-h-[40vh]" />
+      </DashboardShell>
+    );
+  }
+
   // Delivery partners can only progress orders assigned to them.
   const myActiveOrders = orders.filter((o) =>
     o.deliveryPartnerId === user.id &&
@@ -83,8 +93,13 @@ export function DeliveryPartnerDashboard() {
     const currentIdx = statusFlow.indexOf(order.status);
     if (currentIdx === -1 || currentIdx >= statusFlow.length - 1) return;
     const nextStatus = statusFlow[currentIdx + 1];
-    const success = await updateOrderStatus(order.id, nextStatus);
-    if (success && selectedOrder?.id === order.id) setSelectedOrder({ ...order, status: nextStatus });
+    setUpdatingStatusId(order.id);
+    try {
+      const success = await updateOrderStatus(order.id, nextStatus);
+      if (success && selectedOrder?.id === order.id) setSelectedOrder({ ...order, status: nextStatus });
+    } finally {
+      setUpdatingStatusId(null);
+    }
   };
 
   const resetDeliveryOtp = () => {
@@ -164,7 +179,7 @@ export function DeliveryPartnerDashboard() {
     <DashboardShell title="Delivery Partner Dashboard" role="delivery_partner" navItems={navItems} activeNav={view} onNavChange={(k) => setView(k as View)}>
       {view === 'overview' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard icon={Clock} label="Pending Pickup" value={pendingPickup.length.toString()} color="bg-amber-50 text-amber-600" />
             <StatCard icon={Truck} label="Out for Delivery" value={outForDelivery.length.toString()} color="bg-purple-50 text-purple-600" />
             <StatCard icon={Check} label="Delivered" value={myDeliveredOrders.length.toString()} color="bg-green-50 text-green-600" />
@@ -174,7 +189,7 @@ export function DeliveryPartnerDashboard() {
           {/* Quick stats */}
           <div className="bg-white rounded-lg p-4">
             <h2 className="text-lg font-bold text-gray-900 mb-3">Today's Summary</h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
               <div className="text-center">
                 <p className="text-2xl font-bold text-gray-900">{myActiveOrders.length + myDeliveredOrders.length}</p>
                 <p className="text-xs text-gray-500">Total Deliveries</p>
@@ -246,7 +261,7 @@ export function DeliveryPartnerDashboard() {
             </div>
           ) : (
             <div className="bg-white rounded-lg p-4 overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[780px] text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 text-left text-gray-500 text-xs uppercase">
                     <th className="py-2 pr-4">Order ID</th>
@@ -285,11 +300,11 @@ export function DeliveryPartnerDashboard() {
 
       {/* Order detail modal */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-3 sm:p-4">
           <div className="absolute inset-0 bg-black/50" onClick={() => setSelectedOrder(null)} />
-          <div className="relative bg-white rounded-lg max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-gray-900">Order {selectedOrder.orderNumber || selectedOrder.id}</h3>
+          <div className="relative my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white p-4 sm:my-0 sm:p-6">
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <h3 className="min-w-0 break-words text-lg font-bold text-gray-900">Order {selectedOrder.orderNumber || selectedOrder.id}</h3>
               <button onClick={() => setSelectedOrder(null)} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
             </div>
 
@@ -332,6 +347,7 @@ export function DeliveryPartnerDashboard() {
                             onClick={() => void requestDeliveryCode()}
                             className="rounded-md bg-blue-700 px-3 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
                           >
+                            {sendingDeliveryCode && <LoadingSpinner />}
                             {sendingDeliveryCode ? 'Sending code...' : 'Confirm and send'}
                           </button>
                           <button
@@ -362,7 +378,7 @@ export function DeliveryPartnerDashboard() {
                             maxLength={6}
                             aria-describedby="delivery-otp-help"
                             aria-invalid={otpMessageType === 'error' ? true : undefined}
-                            className="w-full max-w-xs rounded-md border border-gray-300 bg-white px-3 py-2.5 text-center font-mono text-lg text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+                            className="w-full max-w-xs rounded-md border border-gray-300 bg-white px-3 py-2.5 text-center text-lg text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
                           />
                           <p id="delivery-otp-help" className="text-xs text-gray-600">The customer should share this code only after receiving the order.</p>
                           <div className="flex flex-wrap gap-2">
@@ -371,6 +387,7 @@ export function DeliveryPartnerDashboard() {
                               disabled={confirmingDelivery || deliveryOtp.length !== 6}
                               className="rounded-md bg-green-700 px-3 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
                             >
+                              {confirmingDelivery && <LoadingSpinner />}
                               {confirmingDelivery ? 'Verifying code...' : 'Confirm delivery'}
                             </button>
                             <button
@@ -406,8 +423,8 @@ export function DeliveryPartnerDashboard() {
               <div className="flex items-start gap-2 text-sm text-gray-700">
                 <MapPin size={16} className="mt-0.5 shrink-0 text-gray-400" />
                 <div>
-                  <p className="font-medium">{selectedOrder.address.fullName}</p>
-                  <p>{selectedOrder.address.line1}</p>
+                  <p className="break-words font-medium">{selectedOrder.address.fullName}</p>
+                  <p className="break-words">{selectedOrder.address.line1}</p>
                   <p>{selectedOrder.address.city}, {selectedOrder.address.state} - {selectedOrder.address.pincode}</p>
                 </div>
               </div>
@@ -451,10 +468,15 @@ export function DeliveryPartnerDashboard() {
               {selectedOrder.status !== 'delivered' && selectedOrder.status !== 'cancelled' && selectedOrder.status !== 'out_for_delivery' && statusFlow.includes(selectedOrder.status) && (
                 <button
                   onClick={() => advanceStatus(selectedOrder)}
-                  className="flex-1 bg-[#ffd814] hover:bg-[#f7ca00] text-gray-900 font-medium py-2.5 rounded-full border border-[#fcd200] flex items-center justify-center gap-2"
+                  disabled={updatingStatusId === selectedOrder.id}
+                  className="flex-1 bg-[#9de8e1] hover:bg-[#75d8d0] text-gray-900 font-medium py-2.5 rounded-full border border-[#75d8d0] flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  {selectedOrder.status === 'confirmed' ? <Package size={16} /> : <Navigation size={16} />}
-                  {selectedOrder.status === 'confirmed' ? 'Mark as Picked Up' : 'Start Delivery'}
+                  {updatingStatusId === selectedOrder.id
+                    ? <LoadingSpinner />
+                    : selectedOrder.status === 'confirmed' ? <Package size={16} /> : <Navigation size={16} />}
+                  {updatingStatusId === selectedOrder.id
+                    ? 'Updating order...'
+                    : selectedOrder.status === 'confirmed' ? 'Mark as Picked Up' : 'Start Delivery'}
                 </button>
               )}
               <button onClick={() => { setSelectedOrder(null); resetDeliveryOtp(); }} className="rounded-md px-6 text-gray-600 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700">Close</button>
@@ -484,7 +506,7 @@ function StatCard({ icon: Icon, label, value, color }: { icon: LucideIcon; label
 
 function OrderRow({ order, onView }: { order: Order; onView: () => void }) {
   return (
-    <div className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50">
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 p-3 hover:bg-gray-50">
       <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center shrink-0">
         <Package size={18} className="text-purple-600" />
       </div>
@@ -492,7 +514,7 @@ function OrderRow({ order, onView }: { order: Order; onView: () => void }) {
         <p className="text-sm font-medium text-gray-900">{order.orderNumber || order.id}</p>
         <p className="text-xs text-gray-500">{order.customerName} • {order.address.city}</p>
       </div>
-      <span className={`text-xs font-medium px-2 py-1 rounded ${
+      <span className={`max-w-full text-xs font-medium px-2 py-1 rounded ${
         order.status === 'out_for_delivery' ? 'bg-purple-100 text-purple-700' :
         order.status === 'packed' ? 'bg-amber-100 text-amber-700' :
         'bg-blue-100 text-blue-700'
@@ -521,12 +543,12 @@ function ActiveDeliveryCard({ order, onAdvance, onView }: { order: Order; onAdva
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+      <div className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
         <div className="flex items-start gap-2">
           <MapPin size={16} className="mt-0.5 text-gray-400 shrink-0" />
           <div>
             <p className="text-gray-900 font-medium">{order.address.fullName}</p>
-            <p className="text-gray-600 text-xs">{order.address.line1}</p>
+            <p className="break-words text-xs text-gray-600">{order.address.line1}</p>
             <p className="text-gray-600 text-xs">{order.address.city}, {order.address.state} - {order.address.pincode}</p>
           </div>
         </div>
@@ -546,7 +568,7 @@ function ActiveDeliveryCard({ order, onAdvance, onView }: { order: Order; onAdva
       <div className="flex gap-2 mt-4">
         <button
           onClick={order.status === 'out_for_delivery' ? onView : onAdvance}
-          className="flex-1 bg-[#ffd814] hover:bg-[#f7ca00] text-gray-900 font-medium py-2.5 rounded-full border border-[#fcd200] flex items-center justify-center gap-2 text-sm"
+          className="flex-1 bg-[#9de8e1] hover:bg-[#75d8d0] text-gray-900 font-medium py-2.5 rounded-full border border-[#75d8d0] flex items-center justify-center gap-2 text-sm"
         >
           {order.status === 'confirmed' ? <><Package size={16} /> Mark as Picked Up</> :
            order.status === 'packed' ? <><Navigation size={16} /> Start Delivery</> :

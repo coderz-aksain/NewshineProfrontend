@@ -1,4 +1,4 @@
-import { Link } from '@/context/RouterContext';
+import { Link, useRouter } from '@/context/RouterContext';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { StarRating } from '@/components/StarRating';
@@ -9,11 +9,20 @@ import { ShoppingCart } from 'lucide-react';
 export function ProductCard({ product }: { product: Product }) {
   const { addToCart } = useCart();
   const { user } = useAuth();
+  const { navigate } = useRouter();
   const outOfStock = product.stock === 0;
   const discount = discountPercent(product.mrp, product.price);
 
+  const handleAddToCart = () => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    addToCart(product);
+  };
+
   return (
-    <div className="group bg-white rounded-lg border border-gray-200 hover:shadow-lg transition-shadow duration-200 overflow-hidden flex flex-col max-w-[240px]">
+    <div className="group flex w-full min-w-0 max-w-[240px] flex-col overflow-hidden rounded-lg border border-gray-200 bg-white transition-shadow duration-200 hover:shadow-lg">
       <Link to={`/product/${product.id}`} className="block">
         <div className="relative aspect-square bg-gray-50 overflow-hidden">
           <img
@@ -33,7 +42,7 @@ export function ProductCard({ product }: { product: Product }) {
           )}
         </div>
       </Link>
-      <div className="p-3 flex flex-col flex-1">
+      <div className="flex min-w-0 flex-1 flex-col p-2.5 sm:p-3">
         <Link to={`/product/${product.id}`} className="block">
           <h3 className="text-sm text-gray-900 line-clamp-2 hover:text-[#c45500] leading-snug min-h-[2.5rem]">
             {product.name}
@@ -41,21 +50,21 @@ export function ProductCard({ product }: { product: Product }) {
         </Link>
         <div className="flex items-center gap-1 mt-1">
           <StarRating rating={product.rating} size={14} />
-          <span className="text-xs text-blue-600 hover:text-[#c45500] hover:underline cursor-pointer">
+          <span aria-label={`${product.reviewCount.toLocaleString('en-IN')} reviews`} className="text-xs text-blue-600 hover:text-[#c45500] hover:underline cursor-pointer">
             {product.reviewCount.toLocaleString('en-IN')}
           </span>
         </div>
-        <div className="mt-1.5 flex items-baseline gap-2">
-          <span className="text-lg font-semibold text-gray-900">{formatINR(product.price)}</span>
+        <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="text-base font-semibold text-gray-900 sm:text-lg">{formatINR(product.price)}</span>
           {discount > 0 && (
             <span className="text-xs text-gray-500 line-through">{formatINR(product.mrp)}</span>
           )}
         </div>
         <div className="mt-auto pt-3">
           <button
-            onClick={() => addToCart(product)}
-            disabled={outOfStock || !user || user.role !== 'customer'}
-            className="w-full bg-[#ffd814] hover:bg-[#f7ca00] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-gray-900 text-xs font-medium py-2 rounded-full border border-[#fcd200] transition-colors flex items-center justify-center gap-1.5"
+            onClick={handleAddToCart}
+            disabled={outOfStock || (user !== null && user.role !== 'customer')}
+            className="w-full bg-[#9de8e1] hover:bg-[#75d8d0] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-gray-900 text-xs font-medium py-2 rounded-full border border-[#75d8d0] transition-colors flex items-center justify-center gap-1.5"
           >
             <ShoppingCart size={14} />
             {outOfStock ? 'Unavailable' : 'Add to Cart'}

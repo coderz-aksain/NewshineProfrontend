@@ -128,7 +128,7 @@ test('preserves backend category delete conflicts and product counts', async (t)
   });
 });
 
-test('submits optional initial rating with product create and normalizes returned rating', async (t) => {
+test('sends an optional initial product rating without sending review count', async (t) => {
   let request;
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     request = { url, options };
@@ -143,6 +143,8 @@ test('submits optional initial rating with product create and normalizes returne
     stock: 3, images: [], features: [], rating: 4.5,
   });
 
-  assert.equal(JSON.parse(request.options.body).rating, 4.5);
+  const requestBody = JSON.parse(request.options.body);
+  assert.equal(requestBody.rating, 4.5);
+  assert.equal('reviewCount' in requestBody, false);
   assert.equal(product.rating, 4.5);
 });

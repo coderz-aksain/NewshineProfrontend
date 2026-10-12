@@ -1,13 +1,14 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useStore } from '@/context/StoreContext';
 import { ProductCard } from '@/components/ProductCard';
+import { LoadingIndicator, LoadingSpinner } from '@/components/LoadingIndicator';
 import { useRouter } from '@/context/RouterContext';
 import { SlidersHorizontal, X } from 'lucide-react';
 import type { Product } from '@/types';
 import { api } from '@/services/api';
 
 export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: string; initialCategory?: string }) {
-  const { products, categories } = useStore();
+  const { products, categories, loading: storeLoading } = useStore();
   const { navigate } = useRouter();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(initialCategory || null);
   const [sortBy, setSortBy] = useState<string>('relevance');
@@ -140,7 +141,7 @@ export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: s
               type="number"
               value={priceRange[0]}
               onChange={(e) => setPriceRange([Number(e.target.value), priceRange[1]])}
-              className="w-20 border border-gray-300 rounded px-2 py-1 text-sm"
+              className="w-full min-w-0 border border-gray-300 rounded px-2 py-1 text-sm"
               placeholder="Min"
             />
             <span className="text-gray-400 self-center">-</span>
@@ -148,7 +149,7 @@ export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: s
               type="number"
               value={priceRange[1]}
               onChange={(e) => setPriceRange([priceRange[0], Number(e.target.value)])}
-              className="w-20 border border-gray-300 rounded px-2 py-1 text-sm"
+              className="w-full min-w-0 border border-gray-300 rounded px-2 py-1 text-sm"
               placeholder="Max"
             />
           </div>
@@ -157,7 +158,7 @@ export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: s
               <button
                 key={`${min}-${max}`}
                 onClick={() => setPriceRange([min, max])}
-                className={`text-xs px-2 py-1 rounded border ${priceRange[0] === min && priceRange[1] === max ? 'bg-[#fff8e1] border-[#f08804] text-[#b85e00]' : 'border-gray-300 text-gray-600'}`}
+                className={`text-xs px-2 py-1 rounded border ${priceRange[0] === min && priceRange[1] === max ? 'bg-[#d7f5f2] border-[#f08804] text-[#286b68]' : 'border-gray-300 text-gray-600'}`}
               >
                 ₹{min} - ₹{max}
               </button>
@@ -185,16 +186,16 @@ export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: s
   );
 
   return (
-    <div className="bg-[#eaeded] min-h-screen">
+    <div className="bg-[#edf4f4] min-h-screen">
       <div className="max-w-7xl mx-auto px-4 py-4">
-        <div className="flex gap-4">
+        <div className="flex min-w-0 gap-4">
           {/* Desktop filters */}
-          <aside className="hidden md:block w-56 bg-white rounded-lg p-4 h-fit sticky top-[110px]">
+          <aside className="hidden w-56 shrink-0 rounded-lg bg-white p-4 lg:sticky lg:top-[110px] lg:block lg:h-fit">
             <FilterPanel />
           </aside>
 
           {/* Results */}
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             {selectedCategoryInfo && (
               <section className="mb-3 overflow-hidden rounded-lg bg-white" aria-label={`${selectedCategoryInfo.name} category`}>
                 {selectedCategoryInfo.imageUrl && (
@@ -206,25 +207,26 @@ export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: s
                 </div>
               </section>
             )}
-            <div className="bg-white rounded-lg p-3 mb-3 flex items-center justify-between">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-3">
               <div>
                 <p className="text-sm text-gray-700">
+                  {serverLoading && <LoadingSpinner className="mr-1 h-3.5 w-3.5 align-[-2px]" />}
                   {serverLoading ? 'Searching…' : `${filtered.length} result${filtered.length !== 1 ? 's' : ''}`}
                   {query && <span> for <span className="font-semibold">"{initialQuery}"</span></span>}
                   {selectedCategory && <span> in <span className="font-semibold">{selectedCategory}</span></span>}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto">
                 <button
                   onClick={() => setShowFilters(true)}
-                  className="md:hidden flex items-center gap-1 text-sm border border-gray-300 rounded px-2 py-1"
+                  className="flex items-center gap-1 rounded border border-gray-300 px-2 py-1 text-sm lg:hidden"
                 >
                   <SlidersHorizontal size={14} /> Filters
                 </button>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="text-sm border border-gray-300 rounded px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                  className="min-w-0 max-w-full flex-1 rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1] sm:flex-none"
                 >
                   <option value="relevance">Sort: Relevance</option>
                   <option value="price-low">Price: Low to High</option>
@@ -233,10 +235,12 @@ export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: s
                   <option value="newest">Newest Arrivals</option>
                 </select>
               </div>
-              {serverError && <p role="alert" className="mb-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{serverError}</p>}
             </div>
+            {serverError && <p role="alert" className="mb-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{serverError}</p>}
 
-            {filtered.length === 0 ? (
+            {(serverLoading || (storeLoading && products.length === 0)) && filtered.length === 0 ? (
+              <LoadingIndicator label="Searching products..." className="rounded-lg bg-white py-12" />
+            ) : filtered.length === 0 ? (
               <div className="bg-white rounded-lg p-8 text-center">
                 <p className="text-gray-500 text-lg">{selectedCategoryInfo ? `No products in ${selectedCategoryInfo.name} yet` : 'No products found'}</p>
                 <p className="text-sm text-gray-400 mt-2">{selectedCategoryInfo ? 'This category is available and may receive products soon.' : 'Try adjusting your filters or search terms'}</p>
@@ -254,17 +258,17 @@ export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: s
 
       {/* Mobile filter drawer */}
       {showFilters && (
-        <div className="fixed inset-0 z-50 md:hidden">
+        <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setShowFilters(false)} />
-          <div className="absolute left-0 top-0 bottom-0 w-72 bg-white p-4 overflow-y-auto">
+          <div className="absolute bottom-0 left-0 top-0 w-[min(20rem,calc(100vw-2rem))] overflow-y-auto bg-white p-4">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-bold text-lg">Filters</h2>
-              <button onClick={() => setShowFilters(false)}><X size={20} /></button>
+              <button type="button" onClick={() => setShowFilters(false)} aria-label="Close filters"><X size={20} /></button>
             </div>
             <FilterPanel />
             <button
               onClick={() => setShowFilters(false)}
-              className="w-full mt-4 bg-[#ffd814] hover:bg-[#f7ca00] text-gray-900 font-medium py-2 rounded-full border border-[#fcd200]"
+              className="w-full mt-4 bg-[#9de8e1] hover:bg-[#75d8d0] text-gray-900 font-medium py-2 rounded-full border border-[#75d8d0]"
             >
               Show {filtered.length} Results
             </button>

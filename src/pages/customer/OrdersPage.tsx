@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from '@/context/RouterContext';
 import { useAuth } from '@/context/AuthContext';
 import { useStore } from '@/context/StoreContext';
+import { LoadingIndicator, LoadingSpinner } from '@/components/LoadingIndicator';
 import { formatINR, formatDateTime, formatDate } from '@/utils/format';
 import type { OrderStatus } from '@/types';
 import { Package, MapPin, Clock, Check, Truck, X } from 'lucide-react';
@@ -28,15 +29,15 @@ const statusOrder: OrderStatus[] = ['pending', 'confirmed', 'packed', 'out_for_d
 
 export function OrdersPage() {
   const { user } = useAuth();
-  const { orders, cancelOrder } = useStore();
+  const { orders, cancelOrder, loading } = useStore();
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   if (!user) {
     return (
-      <div className="bg-[#eaeded] min-h-screen flex items-center justify-center">
-        <div className="bg-white rounded-lg p-8 text-center max-w-md">
+      <div className="bg-[#edf4f4] min-h-screen flex items-center justify-center">
+        <div className="mx-4 max-w-md rounded-lg bg-white p-6 text-center sm:p-8">
           <h1 className="text-xl font-bold text-gray-900">Please sign in to view your orders</h1>
-          <Link to="/login" className="inline-block mt-4 bg-[#ffd814] hover:bg-[#f7ca00] text-gray-900 font-medium py-2 px-6 rounded-full border border-[#fcd200]">
+          <Link to="/login" className="inline-block mt-4 bg-[#9de8e1] hover:bg-[#75d8d0] text-gray-900 font-medium py-2 px-6 rounded-full border border-[#75d8d0]">
             Sign In
           </Link>
         </div>
@@ -46,14 +47,22 @@ export function OrdersPage() {
 
   const myOrders = orders.filter((o) => o.customerId === user.id);
 
+  if (loading && orders.length === 0) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center bg-[#edf4f4]">
+        <LoadingIndicator label="Loading your orders..." />
+      </div>
+    );
+  }
+
   if (myOrders.length === 0) {
     return (
-      <div className="bg-[#eaeded] min-h-screen flex items-center justify-center">
-        <div className="bg-white rounded-lg p-8 text-center max-w-md">
+      <div className="bg-[#edf4f4] min-h-screen flex items-center justify-center">
+        <div className="mx-4 max-w-md rounded-lg bg-white p-6 text-center sm:p-8">
           <Package size={64} className="mx-auto text-gray-300" />
           <h1 className="text-xl font-bold text-gray-900 mt-4">No orders yet</h1>
           <p className="text-sm text-gray-500 mt-2">When you place orders, they will appear here.</p>
-          <Link to="/" className="inline-block mt-4 bg-[#ffd814] hover:bg-[#f7ca00] text-gray-900 font-medium py-2 px-6 rounded-full border border-[#fcd200]">
+          <Link to="/" className="inline-block mt-4 bg-[#9de8e1] hover:bg-[#75d8d0] text-gray-900 font-medium py-2 px-6 rounded-full border border-[#75d8d0]">
             Start Shopping
           </Link>
         </div>
@@ -62,7 +71,7 @@ export function OrdersPage() {
   }
 
   return (
-    <div className="bg-[#eaeded] min-h-screen">
+    <div className="bg-[#edf4f4] min-h-screen">
       <div className="max-w-5xl mx-auto px-4 py-4">
         <h1 className="text-2xl font-bold text-gray-900 mb-4">Your Orders</h1>
         <div className="space-y-4">
@@ -71,10 +80,10 @@ export function OrdersPage() {
             const isCancelled = order.status === 'cancelled';
 
             return (
-              <div key={order.id} className="bg-white rounded-lg p-4">
+              <div key={order.id} className="min-w-0 rounded-lg bg-white p-3 sm:p-4">
                 {/* Order header */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-200">
-                  <div className="flex flex-wrap gap-6">
+                  <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-3 sm:gap-6">
                     <div>
                       <p className="text-xs text-gray-500 uppercase">Order Placed</p>
                       <p className="text-sm text-gray-900">{formatDateTime(order.placedAt)}</p>
@@ -91,6 +100,7 @@ export function OrdersPage() {
                           }}
                           className="text-sm text-red-600 hover:text-red-800 disabled:opacity-60"
                         >
+                          {cancellingId === order.id && <LoadingSpinner />}
                           {cancellingId === order.id ? 'Cancelling...' : 'Cancel order'}
                         </button>
                       </div>
@@ -101,7 +111,7 @@ export function OrdersPage() {
                     </div>
                     <div>
                       <p className="text-xs text-gray-500 uppercase">Order ID</p>
-                      <p className="text-sm text-gray-900">{order.id}</p>
+                      <p className="break-all text-sm text-gray-900">{order.id}</p>
                     </div>
                   </div>
                   <span className={`text-xs font-medium px-3 py-1 rounded-full ${statusColors[order.status]}`}>
@@ -126,7 +136,7 @@ export function OrdersPage() {
                               <div className={`w-6 h-6 rounded-full flex items-center justify-center ${completed ? 'bg-green-500 text-white' : 'bg-white border-2 border-gray-300 text-gray-300'}`}>
                                 <Icon size={12} />
                               </div>
-                              <span className={`text-[10px] ${completed ? 'text-gray-900 font-medium' : 'text-gray-400'}`}>
+                              <span className={`max-w-[3.5rem] break-words text-center text-[9px] leading-tight sm:text-[10px] ${completed ? 'text-gray-900 font-medium' : 'text-gray-400'}`}>
                                 {statusLabels[s]}
                               </span>
                             </div>
@@ -146,7 +156,7 @@ export function OrdersPage() {
                 {/* Items */}
                 <div className="pt-3 border-t border-gray-200 space-y-3">
                   {order.items.map((item) => (
-                    <div key={item.productId} className="flex gap-3">
+                    <div key={item.productId} className="flex min-w-0 gap-3">
                       <Link to={`/product/${item.productId}`} className="shrink-0">
                         <div className="w-16 h-16 bg-gray-50 rounded overflow-hidden">
                           <img src={item.productImage} alt={item.productName} className="w-full h-full object-contain p-1" />
@@ -158,7 +168,7 @@ export function OrdersPage() {
                         </Link>
                         <p className="text-xs text-gray-500 mt-0.5">Qty: {item.quantity} • {formatINR(item.price)} each</p>
                       </div>
-                      <p className="text-sm font-bold text-gray-900 shrink-0">{formatINR(item.price * item.quantity)}</p>
+                      <p className="shrink-0 break-words text-right text-sm font-bold text-gray-900">{formatINR(item.price * item.quantity)}</p>
                     </div>
                   ))}
                 </div>

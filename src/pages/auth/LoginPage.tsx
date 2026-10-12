@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useRouter } from '@/context/RouterContext';
 import { useAuth } from '@/context/AuthContext';
+import { BrandLogo } from '@/components/BrandLogo';
+import { LoadingSpinner } from '@/components/LoadingIndicator';
 import { ArrowRight, Eye, EyeOff, Lock, Mail, Phone } from 'lucide-react';
 
 type AuthMode = 'login' | 'signup';
@@ -90,17 +92,14 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#232f3e] to-[#eaeded] flex items-center justify-center px-4 py-8">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-[#c3d5da] to-[#edf4f4] px-3 py-6 sm:px-4 sm:py-8">
       <div className="w-full max-w-md">
         <div className="text-center mb-6">
-          <span className="text-3xl font-bold">
-            <span className="text-white">Shine</span>
-            <span className="text-[#febd69]">Pro</span>
-          </span>
-          <p className="text-sm text-gray-300 mt-1">Your trusted shopping partner</p>
+          <BrandLogo className="mx-auto h-28 w-28" />
+          <p className="text-sm text-gray-700 mt-1">Your trusted shopping partner</p>
         </div>
 
-        <div className="bg-white rounded-lg shadow-lg p-6">
+        <div className="rounded-lg bg-white p-4 shadow-lg sm:p-6">
           <h1 className="text-2xl font-bold text-gray-900 mb-1">
             {mode === 'login' ? 'Sign In' : 'Create Account'}
           </h1>
@@ -109,18 +108,18 @@ export function LoginPage() {
           </p>
 
           {mode === 'login' && (
-            <div className="flex gap-2 mb-4">
+            <div className="mb-4 flex gap-2">
               <button
                 type="button"
                 onClick={() => { setLoginMethod('password'); setMessage(null); }}
-                className={`flex-1 py-2 rounded-md border text-sm font-medium ${loginMethod === 'password' ? 'bg-[#fff8e1] border-[#f08804] text-[#b85e00]' : 'border-gray-300 text-gray-600'}`}
+                className={`min-w-0 flex-1 px-1 py-2 rounded-md border text-xs font-medium sm:text-sm ${loginMethod === 'password' ? 'bg-[#d7f5f2] border-[#f08804] text-[#286b68]' : 'border-gray-300 text-gray-600'}`}
               >
                 Email + Password
               </button>
               <button
                 type="button"
                 onClick={() => { setLoginMethod('otp'); setMessage(null); setOtpSent(false); }}
-                className={`flex-1 py-2 rounded-md border text-sm font-medium ${loginMethod === 'otp' ? 'bg-[#fff8e1] border-[#f08804] text-[#b85e00]' : 'border-gray-300 text-gray-600'}`}
+                className={`min-w-0 flex-1 px-1 py-2 rounded-md border text-xs font-medium sm:text-sm ${loginMethod === 'otp' ? 'bg-[#d7f5f2] border-[#f08804] text-[#286b68]' : 'border-gray-300 text-gray-600'}`}
               >
                 Email + OTP
               </button>
@@ -139,7 +138,7 @@ export function LoginPage() {
                     onChange={(event) => setEmail(event.target.value)}
                     autoComplete="email"
                     required
-                    className="w-full pl-9 pr-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                    className="w-full pl-9 pr-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
                   />
                 </span>
               </label>
@@ -154,7 +153,7 @@ export function LoginPage() {
                     onChange={(event) => setPassword(event.target.value)}
                     autoComplete="current-password"
                     required
-                    className="w-full pl-9 pr-10 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                    className="w-full pl-9 pr-10 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
                   />
                   <button
                     type="button"
@@ -170,8 +169,9 @@ export function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#ffd814] hover:bg-[#f7ca00] disabled:opacity-60 text-gray-900 font-medium py-2.5 rounded-full border border-[#fcd200] transition-colors flex items-center justify-center gap-2"
+                className="w-full bg-[#9de8e1] hover:bg-[#75d8d0] disabled:opacity-60 text-gray-900 font-medium py-2.5 rounded-full border border-[#75d8d0] transition-colors flex items-center justify-center gap-2"
               >
+                {loading && <LoadingSpinner />}
                 {loading ? 'Please wait...' : 'Sign In'}
                 {!loading && <ArrowRight size={16} />}
               </button>
@@ -190,7 +190,7 @@ export function LoginPage() {
                     onChange={(event) => setEmail(event.target.value)}
                     autoComplete="email"
                     required
-                    className="w-full pl-9 pr-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                    className="w-full pl-9 pr-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
                   />
                 </span>
               </label>
@@ -203,7 +203,7 @@ export function LoginPage() {
                     value={otp}
                     onChange={(event) => setOtp(event.target.value)}
                     placeholder="Enter the OTP sent to your email"
-                    className="mt-1 w-full px-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                    className="mt-1 w-full px-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
                   />
                 </label>
               )}
@@ -211,8 +211,9 @@ export function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#ffd814] hover:bg-[#f7ca00] disabled:opacity-60 text-gray-900 font-medium py-2.5 rounded-full border border-[#fcd200] transition-colors flex items-center justify-center gap-2"
+                className="w-full bg-[#9de8e1] hover:bg-[#75d8d0] disabled:opacity-60 text-gray-900 font-medium py-2.5 rounded-full border border-[#75d8d0] transition-colors flex items-center justify-center gap-2"
               >
+                {loading && <LoadingSpinner />}
                 {loading ? 'Please wait...' : otpSent ? 'Verify & Sign In' : 'Send OTP'}
                 {!loading && !otpSent && <ArrowRight size={16} />}
               </button>
@@ -239,7 +240,7 @@ export function LoginPage() {
                   onChange={(event) => setName(event.target.value)}
                   autoComplete="name"
                   required
-                  className="mt-1 w-full px-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                  className="mt-1 w-full px-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
                 />
               </label>
 
@@ -253,7 +254,7 @@ export function LoginPage() {
                     onChange={(event) => setPhone(event.target.value)}
                     autoComplete="tel"
                     required
-                    className="w-full pl-9 pr-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                    className="w-full pl-9 pr-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
                   />
                 </span>
               </label>
@@ -268,7 +269,7 @@ export function LoginPage() {
                     onChange={(event) => setEmail(event.target.value)}
                     autoComplete="email"
                     required
-                    className="w-full pl-9 pr-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                    className="w-full pl-9 pr-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
                   />
                 </span>
               </label>
@@ -283,7 +284,7 @@ export function LoginPage() {
                     onChange={(event) => setPassword(event.target.value)}
                     autoComplete="new-password"
                     required
-                    className="w-full pl-9 pr-10 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                    className="w-full pl-9 pr-10 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
                   />
                   <button
                     type="button"
@@ -299,8 +300,9 @@ export function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#ffd814] hover:bg-[#f7ca00] disabled:opacity-60 text-gray-900 font-medium py-2.5 rounded-full border border-[#fcd200] transition-colors flex items-center justify-center gap-2"
+                className="w-full bg-[#9de8e1] hover:bg-[#75d8d0] disabled:opacity-60 text-gray-900 font-medium py-2.5 rounded-full border border-[#75d8d0] transition-colors flex items-center justify-center gap-2"
               >
+                {loading && <LoadingSpinner />}
                 {loading ? 'Please wait...' : 'Create Account'}
                 {!loading && <ArrowRight size={16} />}
               </button>

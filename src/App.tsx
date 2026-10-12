@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { StoreProvider } from '@/context/StoreContext';
@@ -19,6 +20,27 @@ import { DeliveryPartnerDashboard } from '@/pages/delivery-partner/DeliveryPartn
 import { CategoryManagementPage } from '@/pages/category-management/CategoryManagementPage';
 import { useAuth } from '@/context/AuthContext';
 import { useStore } from '@/context/StoreContext';
+import { BrandLogo } from '@/components/BrandLogo';
+
+function BrandIntro() {
+  const [visible, setVisible] = useState(true);
+
+  if (!visible) return null;
+
+  return (
+    <div
+      className="brand-intro-overlay fixed inset-0 z-[200] flex flex-col items-center justify-center bg-[#c3d5da]"
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) setVisible(false);
+      }}
+      role="status"
+      aria-label="Loading New Shine Pro"
+    >
+      <BrandLogo className="brand-intro-logo h-32 w-32 sm:h-40 sm:w-40" />
+      <span className="sr-only">Loading New Shine Pro</span>
+    </div>
+  );
+}
 
 function AppRoutes() {
   const { route } = useRouter();
@@ -62,7 +84,7 @@ function AppRoutes() {
     content = <AccountPage />;
   } else {
     content = (
-      <div className="bg-[#eaeded] min-h-screen flex items-center justify-center">
+      <div className="bg-[#edf4f4] min-h-screen flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-3xl font-bold text-gray-800">404</h1>
           <p className="text-gray-500 mt-2">Page not found</p>
@@ -109,6 +131,7 @@ function App() {
             <RouterProvider>
               <ApiStatusNotice />
               <AppRoutes />
+              <BrandIntro />
             </RouterProvider>
           </CartProvider>
         </StoreProvider>

@@ -1,3 +1,63 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root,
+  button,
+  input,
+  select,
+  textarea {
+    font-family: "Times New Roman", Times, serif;
+  }
+}
+
+@keyframes brand-intro-overlay {
+  0%,
+  86% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes brand-intro-logo {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+.brand-intro-overlay {
+  animation: brand-intro-overlay 2.7s ease-in forwards;
+}
+
+.brand-intro-logo {
+  animation: brand-intro-logo 2.5s ease-in-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-intro-overlay {
+    animation-duration: 900ms;
+  }
+
+  .brand-intro-logo {
+    animation-duration: 700ms;
+  }
+}

@@ -5,13 +5,15 @@ import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { StarRating } from '@/components/StarRating';
 import { ProductCard } from '@/components/ProductCard';
+import { ProductReviews } from '@/components/ProductReviews';
+import { LoadingIndicator } from '@/components/LoadingIndicator';
 import { formatINR, discountPercent } from '@/utils/format';
 import { ChevronRight, Check, Truck, Shield, RefreshCw, MapPin } from 'lucide-react';
 import { api } from '@/services/api';
 import type { Product } from '@/types';
 
 export function ProductDetailPage({ productId }: { productId: string }) {
-  const { products } = useStore();
+  const { products, refreshProduct } = useStore();
   const { addToCart } = useCart();
   const { user } = useAuth();
   const { navigate } = useRouter();
@@ -52,11 +54,11 @@ export function ProductDetailPage({ productId }: { productId: string }) {
   const product = products.find((p) => p.id === productId) || (fetchedProduct?.id === productId ? fetchedProduct : undefined);
   if (!product) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#eaeded]">
+      <div className="min-h-screen flex items-center justify-center bg-[#edf4f4]">
         <div className="text-center">
-          <p className="text-xl font-semibold text-gray-700">
-            {lookupLoading || lookedUpId !== productId ? 'Loading product…' : lookupError || 'Product not found'}
-          </p>
+          {lookupLoading || lookedUpId !== productId
+            ? <LoadingIndicator label="Loading product..." className="mb-2" />
+            : <p className="text-xl font-semibold text-gray-700">{lookupError || 'Product not found'}</p>}
           <Link to="/" className="text-blue-600 hover:underline mt-2 inline-block">← Back to home</Link>
         </div>
       </div>
@@ -66,22 +68,30 @@ export function ProductDetailPage({ productId }: { productId: string }) {
   const discount = discountPercent(product.mrp, product.price);
   const outOfStock = product.stock === 0;
   const relatedProducts = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);
-  const canBuy = user?.role === 'customer' && !outOfStock;
+  const canBuy = !outOfStock && (!user || user.role === 'customer');
 
   const handleAddToCart = () => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
     addToCart(product, quantity);
   };
 
   const handleBuyNow = () => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
     addToCart(product, quantity);
     navigate('/cart');
   };
 
   return (
-    <div className="bg-[#eaeded] min-h-screen">
+    <div className="bg-[#edf4f4] min-h-screen">
       {/* Breadcrumb */}
       <div className="bg-white border-b border-gray-200 px-4 py-2">
-        <div className="max-w-7xl mx-auto flex items-center gap-1 text-xs text-gray-500">
+        <div className="max-w-7xl mx-auto flex min-w-0 items-center gap-1 overflow-hidden text-xs text-gray-500">
           <Link to="/" className="hover:text-[#c45500] hover:underline">Home</Link>
           <ChevronRight size={12} />
           <Link to={`/search?category=${encodeURIComponent(product.category)}`} className="hover:text-[#c45500] hover:underline">{product.category}</Link>
@@ -93,43 +103,50 @@ export function ProductDetailPage({ productId }: { productId: string }) {
       <div className="max-w-7xl mx-auto px-4 py-4">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Images */}
-          <div className="lg:col-span-5 bg-white rounded-lg p-4">
-            <div className="flex gap-3">
-              <div className="flex flex-col gap-2">
+          <div className="min-w-0 rounded-lg bg-white p-3 sm:p-4 lg:col-span-5">
+            <div className="flex min-w-0 flex-col-reverse gap-3 sm:flex-row">
+              <div className="flex shrink-0 gap-2 overflow-x-auto sm:flex-col sm:overflow-x-visible">
                 {product.images.map((img, i) => (
                   <button
                     key={i}
                     onClick={() => setActiveImage(i)}
-                    className={`w-14 h-14 rounded border-2 overflow-hidden ${activeImage === i ? 'border-[#f08804]' : 'border-gray-200'}`}
+                    className={`h-12 w-12 shrink-0 overflow-hidden rounded border-2 sm:h-14 sm:w-14 ${activeImage === i ? 'border-[#f08804]' : 'border-gray-200'}`}
                   >
                     <img src={img} alt="" className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>
-              <div className="flex-1 aspect-square bg-gray-50 rounded overflow-hidden">
+              <div className="min-w-0 flex-1 aspect-square overflow-hidden rounded bg-gray-50">
                 <img src={product.images[activeImage]} alt={product.name} className="w-full h-full object-contain" />
               </div>
             </div>
           </div>
 
           {/* Details */}
-          <div className="lg:col-span-4 bg-white rounded-lg p-4">
+          <div className="min-w-0 rounded-lg bg-white p-4 lg:col-span-4">
             <p className="text-sm text-blue-600 hover:text-[#c45500] hover:underline cursor-pointer">Visit the {product.brand} Store</p>
             <h1 className="text-xl font-medium text-gray-900 mt-1 leading-snug">{product.name}</h1>
-            <div className="flex items-center gap-2 mt-2">
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="text-sm font-medium">{product.rating.toFixed(1)}</span>
               <StarRating rating={product.rating} size={16} />
-              <span className="text-sm text-blue-600 hover:underline cursor-pointer">{product.reviewCount.toLocaleString('en-IN')} ratings</span>
+              <button
+                type="button"
+                onClick={() => setActiveTab('reviews')}
+                className="text-sm text-blue-600 hover:underline"
+                aria-label={`${product.reviewCount.toLocaleString('en-IN')} customer reviews`}
+              >
+                {product.reviewCount.toLocaleString('en-IN')} reviews
+              </button>
             </div>
             <hr className="my-3 border-gray-200" />
             {discount > 0 && (
-              <div className="flex items-center gap-2">
-                <span className="text-3xl font-medium text-gray-900">{formatINR(product.price)}</span>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-2xl font-medium text-gray-900 sm:text-3xl">{formatINR(product.price)}</span>
                 <span className="text-sm text-gray-500 line-through">{formatINR(product.mrp)}</span>
                 <span className="text-sm text-[#ff6161] font-medium">Save {discount}%</span>
               </div>
             )}
-            {discount === 0 && <span className="text-3xl font-medium text-gray-900">{formatINR(product.price)}</span>}
+            {discount === 0 && <span className="text-2xl font-medium text-gray-900 sm:text-3xl">{formatINR(product.price)}</span>}
             <p className="text-xs text-gray-500 mt-1">Inclusive of all taxes</p>
 
             {outOfStock ? (
@@ -164,7 +181,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
           </div>
 
           {/* Buy box */}
-          <div className="lg:col-span-3">
+          <div className="min-w-0 lg:col-span-3">
             <div className="bg-white rounded-lg p-4 border border-gray-200">
               <span className="text-2xl font-medium text-gray-900">{formatINR(product.price)}</span>
               {discount > 0 && (
@@ -189,7 +206,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
                   <select
                     value={quantity}
                     onChange={(e) => setQuantity(Number(e.target.value))}
-                    className="w-full border border-gray-300 rounded px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#febd69]"
+                    className="w-full border border-gray-300 rounded px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
                   >
                     {Array.from({ length: Math.min(10, product.stock) }, (_, i) => i + 1).map((n) => (
                       <option key={n} value={n}>{n}</option>
@@ -201,7 +218,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
               <button
                 onClick={handleAddToCart}
                 disabled={!canBuy}
-                className="w-full mt-3 bg-[#ffd814] hover:bg-[#f7ca00] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-gray-900 text-sm font-medium py-2 rounded-full border border-[#fcd200] transition-colors"
+                className="w-full mt-3 bg-[#9de8e1] hover:bg-[#75d8d0] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-gray-900 text-sm font-medium py-2 rounded-full border border-[#75d8d0] transition-colors"
               >
                 Add to Cart
               </button>
@@ -224,7 +241,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
 
         {/* Tabs: Description & Reviews */}
         <div className="bg-white rounded-lg p-4 mt-4">
-          <div className="flex gap-4 border-b border-gray-200">
+          <div className="flex gap-4 overflow-x-auto border-b border-gray-200">
             <button
               onClick={() => setActiveTab('description')}
               className={`pb-2 text-sm font-medium ${activeTab === 'description' ? 'text-[#c45500] border-b-2 border-[#f08804]' : 'text-gray-600'}`}
@@ -242,16 +259,16 @@ export function ProductDetailPage({ productId }: { productId: string }) {
           {activeTab === 'description' && (
             <div className="mt-4">
               <p className="text-sm text-gray-700 leading-relaxed">{product.description}</p>
-              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
                   <h3 className="text-sm font-semibold mb-2">Product Details</h3>
-                  <table className="text-sm">
+                  <table className="w-full table-fixed text-sm">
                     <tbody>
-                      <tr><td className="text-gray-500 pr-4 py-1">Brand</td><td className="text-gray-900">{product.brand}</td></tr>
-                      <tr><td className="text-gray-500 pr-4 py-1">Category</td><td className="text-gray-900">{product.category}</td></tr>
-                      <tr><td className="text-gray-500 pr-4 py-1">MRP</td><td className="text-gray-900">{formatINR(product.mrp)}</td></tr>
-                      <tr><td className="text-gray-500 pr-4 py-1">Selling Price</td><td className="text-gray-900">{formatINR(product.price)}</td></tr>
-                      <tr><td className="text-gray-500 pr-4 py-1">Stock Available</td><td className="text-gray-900">{product.stock} units</td></tr>
+                      <tr><td className="w-2/5 break-words py-1 pr-2 text-gray-500 sm:pr-4">Brand</td><td className="break-words py-1 text-gray-900">{product.brand}</td></tr>
+                      <tr><td className="w-2/5 break-words py-1 pr-2 text-gray-500 sm:pr-4">Category</td><td className="break-words py-1 text-gray-900">{product.category}</td></tr>
+                      <tr><td className="w-2/5 break-words py-1 pr-2 text-gray-500 sm:pr-4">MRP</td><td className="break-words py-1 text-gray-900">{formatINR(product.mrp)}</td></tr>
+                      <tr><td className="w-2/5 break-words py-1 pr-2 text-gray-500 sm:pr-4">Selling Price</td><td className="break-words py-1 text-gray-900">{formatINR(product.price)}</td></tr>
+                      <tr><td className="w-2/5 break-words py-1 pr-2 text-gray-500 sm:pr-4">Stock Available</td><td className="break-words py-1 text-gray-900">{product.stock} units</td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -271,9 +288,12 @@ export function ProductDetailPage({ productId }: { productId: string }) {
           )}
 
           {activeTab === 'reviews' && (
-            <div className="mt-4">
-              <p className="text-sm text-gray-500">Reviews are not provided by the current product API.</p>
-            </div>
+            <ProductReviews
+              productId={product.id}
+              productRating={product.rating}
+              reviewCount={product.reviewCount}
+              refreshProduct={refreshProduct}
+            />
           )}
         </div>
 
@@ -281,7 +301,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
         {relatedProducts.length > 0 && (
           <div className="bg-white rounded-lg p-4 mt-4">
             <h2 className="text-lg font-bold text-gray-900 mb-3">Related Products</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 justify-items-center">
+            <div className="grid grid-cols-2 gap-3 justify-items-center sm:grid-cols-4">
               {relatedProducts.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}

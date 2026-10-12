@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@/context/RouterContext';
 import { useAuth } from '@/context/AuthContext';
+import { LoadingSpinner } from '@/components/LoadingIndicator';
 
 export function AccountPage() {
   const { user, updateProfile, changePassword } = useAuth();
@@ -21,8 +22,8 @@ export function AccountPage() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#eaeded] flex items-center justify-center">
-        <div className="bg-white rounded-lg p-8 text-center">
+      <div className="min-h-screen bg-[#edf4f4] flex items-center justify-center">
+        <div className="mx-4 rounded-lg bg-white p-6 text-center sm:p-8">
           <p className="font-semibold text-gray-900">Sign in to manage your account.</p>
           <Link to="/login" className="inline-block mt-4 text-blue-600 hover:underline">Sign in</Link>
         </div>
@@ -31,11 +32,11 @@ export function AccountPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#eaeded] px-4 py-8">
+    <div className="min-h-screen bg-[#edf4f4] px-4 py-8">
       <div className="mx-auto max-w-3xl space-y-4">
-        <section className="rounded-lg bg-white p-6">
+        <section className="rounded-lg bg-white p-4 sm:p-6">
           <h1 className="text-xl font-bold text-gray-900">Your Profile</h1>
-          <p className="mt-1 text-sm text-gray-500">{user.email}</p>
+          <p className="mt-1 break-all text-sm text-gray-500">{user.email}</p>
           <form
             className="mt-5 space-y-4"
             onSubmit={async (event) => {
@@ -60,14 +61,15 @@ export function AccountPage() {
               Phone
               <input value={phone} onChange={(event) => setPhone(event.target.value)} className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 font-normal" />
             </label>
-            <button disabled={profileSaving} className="rounded-full border border-[#fcd200] bg-[#ffd814] px-5 py-2 text-sm font-medium disabled:opacity-60">
+            <button disabled={profileSaving} className="rounded-full border border-[#75d8d0] bg-[#9de8e1] px-5 py-2 text-sm font-medium disabled:opacity-60">
+              {profileSaving && <LoadingSpinner className="mr-1 h-3.5 w-3.5 align-[-2px]" />}
               {profileSaving ? 'Saving...' : 'Save Profile'}
             </button>
             {profileMessage && <p role="status" className="text-sm text-gray-700">{profileMessage}</p>}
           </form>
         </section>
 
-        <section className="rounded-lg bg-white p-6">
+        <section className="rounded-lg bg-white p-4 sm:p-6">
           <h2 className="text-xl font-bold text-gray-900">Change Password</h2>
           <form
             className="mt-5 space-y-4"
@@ -104,7 +106,8 @@ export function AccountPage() {
               Confirm new password
               <input type="password" autoComplete="new-password" required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 font-normal" />
             </label>
-            <button disabled={passwordSaving} className="rounded-full border border-[#fcd200] bg-[#ffd814] px-5 py-2 text-sm font-medium disabled:opacity-60">
+            <button disabled={passwordSaving} className="rounded-full border border-[#75d8d0] bg-[#9de8e1] px-5 py-2 text-sm font-medium disabled:opacity-60">
+              {passwordSaving && <LoadingSpinner className="mr-1 h-3.5 w-3.5 align-[-2px]" />}
               {passwordSaving ? 'Updating...' : 'Change Password'}
             </button>
             {passwordMessage && <p role="status" className="text-sm text-gray-700">{passwordMessage}</p>}

@@ -1,4 +1,4 @@
-import type { Category, Order, OrderStatus, Product, User, UserRole } from '@/types';
+import type { Category, Order, OrderStatus, Product, Review, User, UserRole } from '@/types';
 
 export const API_BASE_URL = (import.meta.env?.VITE_API_URL?.trim() || import.meta.env?.VITE_API_BASE_URL?.trim() || 'http://localhost:5000/api').replace(/\/+$/, '');
 const PRODUCT_IMAGE_API_BASE_URL = API_BASE_URL;
@@ -141,6 +141,13 @@ function idOf(value: Record<string, unknown>): string {
   return String(value.id ?? value._id ?? '');
 }
 
+function withoutComputedProductRating(input: Partial<Product>): Partial<Product> {
+  const updates = { ...input };
+  delete updates.rating;
+  delete updates.reviewCount;
+  return updates;
+}
+
 export function normalizeUser(value: unknown): User {
   const source = payloadOf(value);
   const user = isRecord(source) && 'user' in source ? source.user : source;
@@ -188,6 +195,40 @@ export function normalizeProduct(value: unknown): Product {
       ? featuresValue.filter((feature): feature is string => typeof feature === 'string')
       : [],
     createdAt: stringValue(product.createdAt) || stringValue(product.created_at) || '',
+  };
+}
+
+function normalizeReview(value: unknown, productId: string): Review {
+  const source = payloadOf(value);
+  const review = isRecord(source) && 'review' in source ? source.review : source;
+  if (!isRecord(review) || !idOf(review)) throw new ApiError('The API returned an invalid review record.', 0);
+  const reviewer = isRecord(review.user) ? review.user : {};
+  const rating = numberValue(review.rating, Number.NaN);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new ApiError('The API returned an invalid review rating.', 0);
+  }
+  return {
+    id: idOf(review),
+    productId: String(review.productId ?? idOf(isRecord(review.product) ? review.product : {})) || productId,
+    user: {
+      id: idOf(reviewer),
+      name: stringValue(reviewer.name) || 'Customer',
+      avatar: stringValue(reviewer.avatar),
+    },
+    rating,
+    comment: stringValue(review.comment) || '',
+    createdAt: stringValue(review.createdAt) || stringValue(review.created_at) || '',
+    updatedAt: stringValue(review.updatedAt) || stringValue(review.updated_at) || '',
+  };
+}
+
+export interface ReviewPage {
+  reviews: Review[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    pages: number;
   };
 }
 
@@ -446,10 +487,56 @@ export const api = {
       return normalizeProduct(isRecord(result) && 'product' in result ? result.product : result);
     },
     async create(input: Omit<Product, 'id' | 'createdAt' | 'rating' | 'reviewCount'> & { rating?: number }) {
-      return normalizeProduct(payloadOf(await request<unknown>('/products', { method: 'POST', body: input })));
+      const productInput: Partial<Product> = input;
+      const createInput = { ...withoutComputedProductRating(productInput), ...(input.rating === undefined ? {} : { rating: input.rating }) };
+      return normalizeProduct(payloadOf(await request<unknown>('/products', { method: 'POST', body: createInput })));
     },
-    async update(id: string, input: Partial<Product>) {
-      return normalizeProduct(payloadOf(await request<unknown>(`/products/${encodeURIComponent(id)}`, { method: 'PATCH', body: input })));
+    async update(id: string, input: Partial<Omit<Product, 'rating' | 'reviewCount'>>) {
+      const productUpdates: Partial<Product> = input;
+      const updates = withoutComputedProductRating(productUpdates);
+      return normalizeProduct(payloadOf(await request<unknown>(`/products/${encodeURIComponent(id)}`, { method: 'PATCH', body: updates })));
+    },
+    reviews: {
+      async list(productId: string, page = 1, limit = 10): Promise<ReviewPage> {
+        const response = await request<unknown>(
+          `/products/${encodeURIComponent(productId)}/reviews?page=${page}&limit=${limit}`,
+        );
+        const reviews = listOf(response, ['reviews', 'items']).map((review) => normalizeReview(review, productId));
+        const responseRecord = isRecord(response) ? response : {};
+        const payload = payloadOf(response);
+        const payloadRecord = isRecord(payload) ? payload : {};
+        const paginationValue = isRecord(responseRecord.pagination)
+          ? responseRecord.pagination
+          : isRecord(payloadRecord.pagination) ? payloadRecord.pagination : {};
+        return {
+          reviews,
+          pagination: {
+            page: numberValue(paginationValue.page, page),
+            limit: numberValue(paginationValue.limit, limit),
+            total: numberValue(paginationValue.total, reviews.length),
+            pages: numberValue(paginationValue.pages, 1),
+          },
+        };
+      },
+      async create(productId: string, input: { rating: number; comment: string }) {
+        const result = await request<unknown>(`/products/${encodeURIComponent(productId)}/reviews`, {
+          method: 'POST',
+          body: input,
+        });
+        return normalizeReview(result, productId);
+      },
+      async update(productId: string, reviewId: string, input: { rating?: number; comment?: string }) {
+        const result = await request<unknown>(
+          `/products/${encodeURIComponent(productId)}/reviews/${encodeURIComponent(reviewId)}`,
+          { method: 'PATCH', body: input },
+        );
+        return normalizeReview(result, productId);
+      },
+      remove: (productId: string, reviewId: string) =>
+        request<unknown>(
+          `/products/${encodeURIComponent(productId)}/reviews/${encodeURIComponent(reviewId)}`,
+          { method: 'DELETE' },
+        ),
     },
     async uploadImages(files: File[]) {
       const formData = new FormData();

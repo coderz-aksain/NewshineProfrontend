@@ -89,9 +89,13 @@ export interface Order {
 export interface Review {
   id: string;
   productId: string;
-  userName: string;
+  user: {
+    id: string;
+    name: string;
+    avatar?: string;
+  };
   rating: number;
-  title: string;
   comment: string;
-  date: string;
+  createdAt: string;
+  updatedAt: string;
 }

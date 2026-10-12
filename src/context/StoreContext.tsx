@@ -16,13 +16,14 @@ interface StoreContextType {
   loading: boolean;
   error: string | null;
   refresh: () => void;
+  refreshProduct: (id: string) => Promise<Product>;
   refreshCategories: () => Promise<Category[]>;
   createCategory: (input: { name: string; description?: string; imageUrl?: string }) => Promise<Category>;
   updateCategory: (id: string, input: { name?: string; description?: string; imageUrl?: string }) => Promise<Category>;
   deleteCategory: (id: string) => Promise<void>;
   clearError: () => void;
   addProduct: (product: NewProduct) => Promise<boolean>;
-  updateProduct: (id: string, updates: Partial<Product>) => Promise<boolean>;
+  updateProduct: (id: string, updates: Partial<Omit<Product, 'rating' | 'reviewCount'>>) => Promise<boolean>;
   deleteProduct: (id: string) => Promise<boolean>;
   setStockQuantity: (id: string, quantity: number) => Promise<boolean>;
   addOrder: (input: CreateOrderInput) => Promise<Order | null>;
@@ -99,6 +100,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(() => setRefreshKey((key) => key + 1), []);
 
+  const refreshProduct = useCallback(async (id: string) => {
+    const refreshed = await api.products.get(id);
+    setProducts((current) => current.some((product) => product.id === id)
+      ? current.map((product) => product.id === id ? refreshed : product)
+      : [...current, refreshed]);
+    return refreshed;
+  }, []);
+
   const refreshCategories = useCallback(async () => {
     setCategoriesLoading(true);
     try {
@@ -158,7 +167,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const updateProduct = async (id: string, updates: Partial<Product>) => {
+  const updateProduct = async (id: string, updates: Partial<Omit<Product, 'rating' | 'reviewCount'>>) => {
     try {
       const updated = await api.products.update(id, updates);
       setProducts((current) => current.map((product) => product.id === id ? updated : product));
@@ -277,7 +286,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   return (
     <StoreContext.Provider value={{
-      products, orders, ads, categories, categoriesLoading, categoriesError, loading, error, refresh, refreshCategories, createCategory, updateCategory, deleteCategory, clearError: () => setError(null),
+      products, orders, ads, categories, categoriesLoading, categoriesError, loading, error, refresh, refreshProduct, refreshCategories, createCategory, updateCategory, deleteCategory, clearError: () => setError(null),
       addProduct, updateProduct, deleteProduct, setStockQuantity, addOrder, cancelOrder, updateOrder, updateOrderStatus, confirmDelivery, assignOrder,
     }}>
       {children}

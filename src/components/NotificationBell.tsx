@@ -3,6 +3,7 @@ import { Bell, CheckCheck, Clock3 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useNotifications } from '@/context/NotificationContext';
 import { useRouter } from '@/context/RouterContext';
+import { LoadingSpinner } from '@/components/LoadingIndicator';
 
 function formatNotificationDate(value: string) {
   const date = new Date(value);
@@ -10,7 +11,7 @@ function formatNotificationDate(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
-export function NotificationBell() {
+export function NotificationBell({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
   const { user } = useAuth();
   const { notifications, unreadCount, loading, error, refresh, markRead, markAllRead } = useNotifications();
   const { navigate } = useRouter();
@@ -64,7 +65,9 @@ export function NotificationBell() {
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen((isOpen) => !isOpen)}
-        className="relative flex h-10 w-10 items-center justify-center rounded text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#febd69]"
+        className={`relative flex h-10 w-10 items-center justify-center rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9de8e1] ${
+          tone === 'light' ? 'text-gray-800 hover:bg-gray-200' : 'text-white hover:bg-white/10'
+        }`}
       >
         <Bell size={21} aria-hidden="true" />
         {unreadCount > 0 && (
@@ -94,7 +97,8 @@ export function NotificationBell() {
               onClick={() => void handleMarkAllRead()}
               className="inline-flex items-center gap-1 rounded px-2 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f08804]"
             >
-              <CheckCheck size={15} aria-hidden="true" /> Mark all read
+              {actionLoading ? <LoadingSpinner className="h-3.5 w-3.5" /> : <CheckCheck size={15} aria-hidden="true" />}
+              {actionLoading ? 'Updating...' : 'Mark all read'}
             </button>
           </div>
 
