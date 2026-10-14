@@ -128,7 +128,7 @@ export function Header() {
           </form>
 
           {/* Right side items */}
-          <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-2">
             {/* Account */}
             <div className="relative" ref={dropdownRef}>
               {user ? (

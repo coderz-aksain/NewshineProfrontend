@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useStore } from '@/context/StoreContext';
 import { ProductCard } from '@/components/ProductCard';
 import { LoadingIndicator, LoadingSpinner } from '@/components/LoadingIndicator';
@@ -15,6 +15,7 @@ export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: s
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000]);
   const [minRating, setMinRating] = useState<number>(0);
   const [showFilters, setShowFilters] = useState(false);
+  const activePriceHandle = useRef<number | null>(null);
   const [serverProducts, setServerProducts] = useState<Product[] | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [serverLoading, setServerLoading] = useState(false);
@@ -107,17 +108,41 @@ export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: s
 
   const updateCategoryFilter = (cat: string | null) => {
     setSelectedCategory(cat);
-    if (cat) {
-      navigate(`/search?category=${encodeURIComponent(cat)}`);
-    } else {
-      navigate('/search');
-    }
+    const params = new URLSearchParams();
+    if (initialQuery) params.set('q', initialQuery);
+    if (cat) params.set('category', cat);
+    navigate(`/search${params.size ? `?${params.toString()}` : ''}`);
+  };
+
+  const clearFilters = () => {
+    updateCategoryFilter(null);
+    setPriceRange([0, 10000]);
+    setMinRating(0);
+  };
+
+  const updatePriceFromPointer = (clientX: number, bounds: DOMRect, handle: number) => {
+    if (bounds.width === 0) return;
+    const position = Math.max(0, Math.min(1, (clientX - bounds.left) / bounds.width));
+    const value = Math.round((position * 10000) / 100) * 100;
+    setPriceRange(([min, max]) => handle === 0
+      ? [Math.min(value, max - 100), max]
+      : [min, Math.max(value, min + 100)]);
   };
 
   const FilterPanel = () => (
     <div className="space-y-5">
       <div>
-        <h3 className="font-semibold text-sm text-gray-900 mb-2">Category</h3>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 className="font-semibold text-sm text-gray-900">Category</h3>
+          <button
+            type="button"
+            onClick={clearFilters}
+            disabled={!selectedCategory && priceRange[0] === 0 && priceRange[1] === 10000 && minRating === 0}
+            className="text-xs text-gray-500 underline decoration-gray-300 underline-offset-2 hover:text-gray-900 disabled:cursor-default disabled:no-underline disabled:opacity-50"
+          >
+            Clear filters
+          </button>
+        </div>
         <div className="space-y-1.5">
           <label className="flex items-center gap-2 text-sm cursor-pointer">
             <input type="radio" checked={!selectedCategory} onChange={() => updateCategoryFilter(null)} className="accent-[#f08804]" />
@@ -135,33 +160,60 @@ export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: s
 
       <div>
         <h3 className="font-semibold text-sm text-gray-900 mb-2">Price Range</h3>
-        <div className="space-y-2">
-          <div className="flex gap-2">
-            <input
-              type="number"
-              value={priceRange[0]}
-              onChange={(e) => setPriceRange([Number(e.target.value), priceRange[1]])}
-              className="w-full min-w-0 border border-gray-300 rounded px-2 py-1 text-sm"
-              placeholder="Min"
-            />
-            <span className="text-gray-400 self-center">-</span>
-            <input
-              type="number"
-              value={priceRange[1]}
-              onChange={(e) => setPriceRange([priceRange[0], Number(e.target.value)])}
-              className="w-full min-w-0 border border-gray-300 rounded px-2 py-1 text-sm"
-              placeholder="Max"
-            />
+        <div className="space-y-3">
+          <div className="flex items-center justify-between text-xs text-gray-600" aria-live="polite">
+            <span>₹{priceRange[0]}</span>
+            <span>₹{priceRange[1]}</span>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {[[0, 500], [500, 1000], [1000, 3000], [3000, 10000]].map(([min, max]) => (
-              <button
-                key={`${min}-${max}`}
-                onClick={() => setPriceRange([min, max])}
-                className={`text-xs px-2 py-1 rounded border ${priceRange[0] === min && priceRange[1] === max ? 'bg-[#d7f5f2] border-[#f08804] text-[#286b68]' : 'border-gray-300 text-gray-600'}`}
-              >
-                ₹{min} - ₹{max}
-              </button>
+          <div
+            className="relative h-8 touch-none select-none"
+            onPointerDown={(event) => {
+              const bounds = event.currentTarget.getBoundingClientRect();
+              const pointerPosition = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width)) * 10000;
+              const handle = Math.abs(pointerPosition - priceRange[0]) <= Math.abs(pointerPosition - priceRange[1]) ? 0 : 1;
+              activePriceHandle.current = handle;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              updatePriceFromPointer(event.clientX, bounds, handle);
+            }}
+            onPointerMove={(event) => {
+              if (activePriceHandle.current !== null) {
+                updatePriceFromPointer(event.clientX, event.currentTarget.getBoundingClientRect(), activePriceHandle.current);
+              }
+            }}
+            onPointerUp={() => { activePriceHandle.current = null; }}
+            onPointerCancel={() => { activePriceHandle.current = null; }}
+          >
+            <div className="absolute left-0 right-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-gray-200" />
+            <div
+              className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-[#f08804]"
+              style={{
+                left: `${(priceRange[0] / 10000) * 100}%`,
+                width: `${((priceRange[1] - priceRange[0]) / 10000) * 100}%`,
+              }}
+            />
+            {priceRange.map((value, index) => (
+              <div
+                key={index}
+                role="slider"
+                tabIndex={0}
+                aria-label={index === 0 ? 'Minimum price' : 'Maximum price'}
+                aria-valuemin={index === 0 ? 0 : priceRange[0] + 100}
+                aria-valuemax={index === 0 ? priceRange[1] - 100 : 10000}
+                aria-valuenow={value}
+                aria-valuetext={`₹${value}`}
+                onKeyDown={(event) => {
+                  if (!['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+                  event.preventDefault();
+                  const nextValue = event.key === 'Home' ? 0
+                    : event.key === 'End' ? 10000
+                      : value + (event.key === 'ArrowRight' || event.key === 'ArrowUp' ? 100 : -100);
+                  setPriceRange(([min, max]) => index === 0
+                    ? [Math.max(0, Math.min(nextValue, max - 100)), max]
+                    : [min, Math.min(10000, Math.max(nextValue, min + 100))]);
+                }}
+                className="absolute top-1/2 z-10 h-4 w-4 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full border-2 border-white bg-[#f08804] shadow-[0_0_0_1px_#f08804] outline-none focus-visible:ring-2 focus-visible:ring-[#286b68]"
+                style={{ left: `${(value / 10000) * 100}%` }}
+              />
             ))}
           </div>
         </div>
