@@ -15,7 +15,7 @@ export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: s
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000]);
   const [minRating, setMinRating] = useState<number>(0);
   const [showFilters, setShowFilters] = useState(false);
-  const activePriceHandle = useRef<number | null>(null);
+  const activePriceHandle = useRef<{ handle: number; pointerId: number } | null>(null);
   const [serverProducts, setServerProducts] = useState<Product[] | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [serverLoading, setServerLoading] = useState(false);
@@ -167,21 +167,6 @@ export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: s
           </div>
           <div
             className="relative h-8 touch-none select-none"
-            onPointerDown={(event) => {
-              const bounds = event.currentTarget.getBoundingClientRect();
-              const pointerPosition = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width)) * 10000;
-              const handle = Math.abs(pointerPosition - priceRange[0]) <= Math.abs(pointerPosition - priceRange[1]) ? 0 : 1;
-              activePriceHandle.current = handle;
-              event.currentTarget.setPointerCapture(event.pointerId);
-              updatePriceFromPointer(event.clientX, bounds, handle);
-            }}
-            onPointerMove={(event) => {
-              if (activePriceHandle.current !== null) {
-                updatePriceFromPointer(event.clientX, event.currentTarget.getBoundingClientRect(), activePriceHandle.current);
-              }
-            }}
-            onPointerUp={() => { activePriceHandle.current = null; }}
-            onPointerCancel={() => { activePriceHandle.current = null; }}
           >
             <div className="absolute left-0 right-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-gray-200" />
             <div
@@ -201,6 +186,35 @@ export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: s
                 aria-valuemax={index === 0 ? priceRange[1] - 100 : 10000}
                 aria-valuenow={value}
                 aria-valuetext={`₹${value}`}
+                onPointerDown={(event) => {
+                  if (!event.isPrimary || event.button !== 0) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  activePriceHandle.current = { handle: index, pointerId: event.pointerId };
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                }}
+                onPointerMove={(event) => {
+                  const drag = activePriceHandle.current;
+                  if (drag?.handle === index && drag.pointerId === event.pointerId && event.buttons !== 0) {
+                    const track = event.currentTarget.parentElement;
+                    if (track) updatePriceFromPointer(event.clientX, track.getBoundingClientRect(), index);
+                  } else if (drag?.pointerId === event.pointerId && event.buttons === 0) {
+                    activePriceHandle.current = null;
+                  }
+                }}
+                onPointerUp={(event) => {
+                  if (activePriceHandle.current?.pointerId !== event.pointerId) return;
+                  activePriceHandle.current = null;
+                  if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                    event.currentTarget.releasePointerCapture(event.pointerId);
+                  }
+                }}
+                onPointerCancel={(event) => {
+                  if (activePriceHandle.current?.pointerId === event.pointerId) activePriceHandle.current = null;
+                }}
+                onLostPointerCapture={(event) => {
+                  if (activePriceHandle.current?.pointerId === event.pointerId) activePriceHandle.current = null;
+                }}
                 onKeyDown={(event) => {
                   if (!['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
                   event.preventDefault();
