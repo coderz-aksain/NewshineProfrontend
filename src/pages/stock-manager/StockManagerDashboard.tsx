@@ -12,6 +12,7 @@ import { api } from '@/services/api';
 import { MAX_PRODUCT_IMAGES, saveProductWithImages, validateProductImageFiles, type SelectedProductImage } from './productImages';
 import { CategoryManagement } from '@/pages/category-management/CategoryManagement';
 import { canManageCategories } from '@/pages/category-management/categoryPermissions';
+import { useSocketEvent, useSocketReconnect } from '@/context/SocketContext';
 
 type View = 'overview' | 'products' | 'add' | 'edit' | 'categories';
 
@@ -29,6 +30,16 @@ export function StockManagerDashboard() {
   const [stockDraft, setStockDraft] = useState<Record<string, string>>({});
   const [stockSavingId, setStockSavingId] = useState<string | null>(null);
   const [archivingProductId, setArchivingProductId] = useState<string | null>(null);
+  const [summaryRefresh, setSummaryRefresh] = useState(0);
+
+  const refreshInventorySummary = () => {
+    if (user && ['stock_manager', 'admin', 'super_admin'].includes(user.role)) {
+      setSummaryRefresh((current) => current + 1);
+    }
+  };
+  useSocketEvent('inventory:updated', refreshInventorySummary);
+  useSocketEvent('catalog:updated', refreshInventorySummary);
+  useSocketReconnect(refreshInventorySummary);
 
   useEffect(() => {
     if (!user || !['stock_manager', 'admin', 'super_admin'].includes(user.role)) return;
@@ -41,7 +52,7 @@ export function StockManagerDashboard() {
       if (active) setStockSummaryLoading(false);
     });
     return () => { active = false; };
-  }, [user]);
+  }, [user, summaryRefresh]);
 
   const lowStockThreshold = readStockMetric(stockSummary, ['lowStockThreshold', 'threshold']) ?? 10;
 

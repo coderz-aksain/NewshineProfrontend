@@ -3,6 +3,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { StoreProvider } from '@/context/StoreContext';
 import { NotificationProvider } from '@/context/NotificationContext';
+import { SocketProvider } from '@/context/SocketContext';
 import { RouterProvider, useRouter } from '@/context/RouterContext';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
@@ -125,17 +126,19 @@ function ApiStatusNotice() {
 function App() {
   return (
     <AuthProvider>
-      <NotificationProvider>
-        <StoreProvider>
-          <CartProvider>
-            <RouterProvider>
-              <ApiStatusNotice />
-              <AppRoutes />
-              <BrandIntro />
-            </RouterProvider>
-          </CartProvider>
-        </StoreProvider>
-      </NotificationProvider>
+      <SocketProvider>
+        <NotificationProvider>
+          <StoreProvider>
+            <CartProvider>
+              <RouterProvider>
+                <ApiStatusNotice />
+                <AppRoutes />
+                <BrandIntro />
+              </RouterProvider>
+            </CartProvider>
+          </StoreProvider>
+        </NotificationProvider>
+      </SocketProvider>
     </AuthProvider>
   );
 }

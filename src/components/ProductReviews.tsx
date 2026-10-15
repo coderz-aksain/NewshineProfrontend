@@ -7,6 +7,7 @@ import type { Review } from '@/types';
 import { Star, Trash2 } from 'lucide-react';
 import { StarRating } from '@/components/StarRating';
 import { LoadingIndicator, LoadingSpinner } from '@/components/LoadingIndicator';
+import { useSocketEvent } from '@/context/SocketContext';
 
 const EMPTY_PAGINATION: ReviewPage['pagination'] = { page: 1, limit: 10, total: 0, pages: 0 };
 
@@ -50,6 +51,15 @@ export function ProductReviews({ productId, productRating, reviewCount, refreshP
   const [saving, setSaving] = useState(false);
   const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null);
   const submittingRef = useRef(false);
+
+  useSocketEvent('reviews:updated', (payload) => {
+    if (payload.productId === productId) {
+      setReloadKey((current) => current + 1);
+      void refreshProduct(productId).catch((error: unknown) => {
+        setLoadError(reviewErrorMessage(error, 'load'));
+      });
+    }
+  });
 
   useEffect(() => {
     setReviews([]);

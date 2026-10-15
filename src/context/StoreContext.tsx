@@ -1,8 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Category, Order, Product } from '@/types';
-import { api, type Advertisement, type CreateOrderInput } from '@/services/api';
+import { api, normalizeOrder, type Advertisement, type CreateOrderInput } from '@/services/api';
 import { useAuth } from '@/context/AuthContext';
 import { cleaningProducts } from '@/data/cleaningProducts';
+import { useSocket, useSocketReconnect } from '@/context/SocketContext';
+import {
+  applyCreatedOrder,
+  applyDeliveryAssignment,
+  applyDeliveryUnassignment,
+  applyUpdatedOrder,
+} from '@/services/realtimeSocket';
 
 type NewProduct = Omit<Product, 'id' | 'createdAt' | 'rating' | 'reviewCount'> & { rating?: number };
 
@@ -58,6 +65,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const realtimeVersion = useRef(0);
+  const ordersRef = useRef<Order[]>([]);
+  const { socket } = useSocket();
+
+  useEffect(() => {
+    ordersRef.current = orders;
+  }, [orders]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -66,6 +80,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setError(null);
 
     const load = async () => {
+      const versionAtStart = realtimeVersion.current;
       const [productsResult, categoriesResult, adsResult, ordersResult] = await Promise.allSettled([
         api.products.list(),
         api.categories.list(),
@@ -76,7 +91,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const categoryFallbackProducts = productsResult.status === 'fulfilled' && productsResult.value.length
         ? productsResult.value
         : cleaningProducts;
-      if (productsResult.status === 'fulfilled') {
+      if (productsResult.status === 'fulfilled' && versionAtStart === realtimeVersion.current) {
         setProducts(productsResult.value.length ? productsResult.value : cleaningProducts);
       }
       const categoryFallback = categoriesFromProducts(categoryFallbackProducts);
@@ -88,7 +103,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setCategoriesError(errorMessage(categoriesResult.reason));
       }
       if (adsResult.status === 'fulfilled') setAds(adsResult.value);
-      if (ordersResult.status === 'fulfilled') setOrders(ordersResult.value);
+      if (ordersResult.status === 'fulfilled' && versionAtStart === realtimeVersion.current) setOrders(ordersResult.value);
       setLoading(false);
       setCategoriesLoading(false);
     };
@@ -104,9 +119,98 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const refreshed = await api.products.get(id);
     setProducts((current) => current.some((product) => product.id === id)
       ? current.map((product) => product.id === id ? refreshed : product)
-      : [...current, refreshed]);
+      : [refreshed, ...current]);
     return refreshed;
   }, []);
+
+  useEffect(() => {
+    if (!socket || !user) return;
+    const canManageOrders = user.role === 'admin' || user.role === 'super_admin';
+    const handleOrderCreated = (payload: { data: unknown }) => {
+      const order = normalizeOrder(payload.data);
+      const relevant = canManageOrders || order.customerId === user.id
+        || (user.role === 'delivery_partner' && order.deliveryPartnerId === user.id);
+      if (!relevant) return;
+      realtimeVersion.current += 1;
+      setOrders((current) => applyCreatedOrder(current, order, user));
+    };
+    const handleOrderUpdated = (payload: { data: unknown }) => {
+      const order = normalizeOrder(payload.data);
+      const relevant = canManageOrders || order.customerId === user.id
+        || (user.role === 'delivery_partner'
+          && (order.deliveryPartnerId === user.id || ordersRef.current.some((current) => current.id === order.id)));
+      if (!relevant) return;
+      realtimeVersion.current += 1;
+      setOrders((current) => applyUpdatedOrder(current, order, user));
+    };
+    const handleDeliveryAssigned = (payload: { data: unknown }) => {
+      const order = normalizeOrder(payload.data);
+      if (canManageOrders || order.customerId === user.id) {
+        realtimeVersion.current += 1;
+        setOrders((current) => applyUpdatedOrder(current, order, user));
+        return;
+      }
+      if (user.role !== 'delivery_partner' || order.deliveryPartnerId !== user.id) return;
+      realtimeVersion.current += 1;
+      setOrders((current) => applyDeliveryAssignment(current, order, user));
+    };
+    const handleDeliveryUnassigned = (payload: { orderId: string }) => {
+      if (user.role === 'admin' || user.role === 'super_admin' || user.role === 'customer') {
+        realtimeVersion.current += 1;
+        refresh();
+        return;
+      }
+      if (user.role !== 'delivery_partner'
+        || !ordersRef.current.some((order) => order.id === payload.orderId)) return;
+      realtimeVersion.current += 1;
+      setOrders((current) => applyDeliveryUnassignment(current, payload.orderId, user.role));
+    };
+    const handleInventoryUpdated = (payload: { productIds: string[] }) => {
+      if (!['stock_manager', 'admin', 'super_admin'].includes(user.role)) return;
+      realtimeVersion.current += 1;
+      const productIds = Array.isArray(payload.productIds) ? [...new Set(payload.productIds)] : [];
+      if (productIds.length === 0) {
+        refresh();
+        return;
+      }
+      void Promise.all(productIds.map(refreshProduct)).catch((reason: unknown) => {
+        setError(errorMessage(reason));
+      });
+    };
+    const handleCatalogUpdated = () => {
+      realtimeVersion.current += 1;
+      refresh();
+    };
+    const handleReviewsUpdated = (payload: { productId: string }) => {
+      if (!payload.productId) return;
+      realtimeVersion.current += 1;
+      void refreshProduct(payload.productId).catch((reason: unknown) => {
+        setError(errorMessage(reason));
+      });
+    };
+
+    socket.on('order:created', handleOrderCreated);
+    socket.on('order:updated', handleOrderUpdated);
+    socket.on('delivery:assigned', handleDeliveryAssigned);
+    socket.on('delivery:unassigned', handleDeliveryUnassigned);
+    socket.on('inventory:updated', handleInventoryUpdated);
+    socket.on('catalog:updated', handleCatalogUpdated);
+    socket.on('reviews:updated', handleReviewsUpdated);
+    return () => {
+      socket.off('order:created', handleOrderCreated);
+      socket.off('order:updated', handleOrderUpdated);
+      socket.off('delivery:assigned', handleDeliveryAssigned);
+      socket.off('delivery:unassigned', handleDeliveryUnassigned);
+      socket.off('inventory:updated', handleInventoryUpdated);
+      socket.off('catalog:updated', handleCatalogUpdated);
+      socket.off('reviews:updated', handleReviewsUpdated);
+    };
+  }, [socket, user, refresh, refreshProduct]);
+
+  useSocketReconnect(() => {
+    realtimeVersion.current += 1;
+    refresh();
+  });
 
   const refreshCategories = useCallback(async () => {
     setCategoriesLoading(true);

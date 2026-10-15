@@ -10,6 +10,7 @@ import { DollarSign, Package, ShoppingCart, Users, TrendingUp, AlertTriangle, Bo
 import { api, type AdminUser, type Advertisement } from '@/services/api';
 import { saveAdvertisementWithImage, validateAdvertisementImageFiles, type SelectedProductImage } from '@/pages/stock-manager/productImages';
 import { canManageCategories } from '@/pages/category-management/categoryPermissions';
+import { useSocketEvent, useSocketReconnect } from '@/context/SocketContext';
 
 type View = 'overview' | 'orders' | 'stock' | 'delivery' | 'users' | 'ads' | 'audit';
 
@@ -72,6 +73,21 @@ export function AdminDashboard() {
     endAt: '',
     isActive: true,
   });
+
+  const refreshLiveAdminData = () => {
+    if (user && ['admin', 'super_admin'].includes(user.role)) {
+      setAdminRefresh((current) => current + 1);
+    }
+  };
+  useSocketEvent('order:created', refreshLiveAdminData);
+  useSocketEvent('order:updated', refreshLiveAdminData);
+  useSocketEvent('delivery:assigned', refreshLiveAdminData);
+  useSocketEvent('delivery:unassigned', refreshLiveAdminData);
+  useSocketEvent('user:created', refreshLiveAdminData);
+  useSocketEvent('user:updated', refreshLiveAdminData);
+  useSocketEvent('inventory:updated', refreshLiveAdminData);
+  useSocketEvent('catalog:updated', refreshLiveAdminData);
+  useSocketReconnect(refreshLiveAdminData);
 
   useEffect(() => () => {
     if (adPreviewUrlRef.current) URL.revokeObjectURL(adPreviewUrlRef.current);

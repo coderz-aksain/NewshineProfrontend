@@ -18,7 +18,7 @@ export function NotificationBell({ tone = 'dark' }: { tone?: 'dark' | 'light' })
   const [open, setOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const isSupportedRole = user?.role === 'super_admin' || user?.role === 'delivery_partner';
+  const isSupportedRole = Boolean(user);
 
   useEffect(() => {
     if (!open) return;
@@ -44,8 +44,16 @@ export function NotificationBell({ tone = 'dark' }: { tone?: 'dark' | 'light' })
   const openNotification = (notificationId: string, orderNumber: string) => {
     setOpen(false);
     void markRead(notificationId);
-    const destination = user.role === 'super_admin' ? '/admin' : '/delivery_partner';
-    navigate(`${destination}?orderNumber=${encodeURIComponent(orderNumber)}`);
+    const destination = user.role === 'customer'
+      ? '/orders'
+      : user.role === 'delivery_partner'
+        ? '/delivery_partner'
+        : user.role === 'stock_manager'
+          ? '/stock_manager'
+          : '/admin';
+    navigate(orderNumber
+      ? `${destination}?orderNumber=${encodeURIComponent(orderNumber)}`
+      : destination);
   };
 
   const handleMarkAllRead = async () => {
@@ -142,7 +150,7 @@ export function NotificationBell({ tone = 'dark' }: { tone?: 'dark' | 'light' })
                               <time dateTime={notification.createdAt}>{formatNotificationDate(notification.createdAt) || 'Just now'}</time>
                             </span>
                           </span>
-                          <span className="shrink-0 pt-0.5 text-xs font-medium text-[#9a4d00]">{notification.orderNumber}</span>
+                          {notification.orderNumber && <span className="shrink-0 pt-0.5 text-xs font-medium text-[#9a4d00]">{notification.orderNumber}</span>}
                         </span>
                       </button>
                     </li>

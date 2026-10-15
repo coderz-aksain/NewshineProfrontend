@@ -308,6 +308,9 @@ export function normalizeOrder(value: unknown): Order {
     deliveryPartnerId: stringValue(order.deliveryPartnerId) || idOf(deliveryPartner) || stringValue(order.deliveryPartner) || undefined,
     deliveryPartnerName: stringValue(order.deliveryPartnerName) || stringValue(deliveryPartner.name),
     placedAt: stringValue(order.placedAt) || stringValue(order.createdAt) || '',
+    ...(stringValue(order.updatedAt) || stringValue(order.updated_at)
+      ? { updatedAt: stringValue(order.updatedAt) || stringValue(order.updated_at) }
+      : {}),
     deliveredAt: stringValue(order.deliveredAt),
   };
 }
@@ -368,7 +371,7 @@ export interface AdminUser extends User {
 
 export interface AppNotification {
   id: string;
-  type: 'new_order' | 'delivery_assignment';
+  type: string;
   title: string;
   message: string;
   orderNumber: string;
@@ -376,22 +379,25 @@ export interface AppNotification {
   createdAt: string;
 }
 
-function normalizeNotification(value: unknown): AppNotification {
-  const notification = isRecord(value) ? value : {};
-  const type = stringValue(notification.type);
-  const id = idOf(notification);
-  const orderNumber = stringValue(notification.orderNumber);
-  if (!id || !orderNumber || !type || !['new_order', 'delivery_assignment'].includes(type)) {
+export function normalizeNotification(value: unknown): AppNotification {
+  const source = isRecord(value) && (idOf(value) || stringValue(value.type))
+    ? value
+    : payloadOf(value);
+  const notification = isRecord(source) && 'notification' in source ? source.notification : source;
+  const record = isRecord(notification) ? notification : {};
+  const type = stringValue(record.type);
+  const id = idOf(record);
+  if (!id || !type) {
     throw new ApiError('The API returned an invalid notification record.', 0);
   }
   return {
     id,
-    type: type as AppNotification['type'],
-    title: stringValue(notification.title) || (type === 'new_order' ? 'New order placed' : 'New delivery assigned'),
-    message: stringValue(notification.message) || '',
-    orderNumber,
-    readAt: stringValue(notification.readAt) || null,
-    createdAt: stringValue(notification.createdAt) || '',
+    type,
+    title: stringValue(record.title) || (type === 'new_order' ? 'New order placed' : type === 'delivery_assignment' ? 'New delivery assigned' : 'New notification'),
+    message: stringValue(record.message) || '',
+    orderNumber: stringValue(record.orderNumber) || '',
+    readAt: stringValue(record.readAt) || null,
+    createdAt: stringValue(record.createdAt) || '',
   };
 }
 

@@ -83,6 +83,7 @@ export interface Order {
   deliveryPartnerId?: string;
   deliveryPartnerName?: string;
   placedAt: string;
+  updatedAt?: string;
   deliveredAt?: string;
 }
 

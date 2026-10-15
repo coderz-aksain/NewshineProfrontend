@@ -4,6 +4,7 @@ import { ApiError, api, AUTH_TOKEN_KEY, AUTH_USER_KEY, normalizeUser } from '@/s
 
 interface AuthContextType {
   user: User | null;
+  sessionVersion: number;
   loading: boolean;
   error: string | null;
   login: (email: string, password: string) => Promise<User>;
@@ -12,6 +13,7 @@ interface AuthContextType {
   signup: (name: string, email: string, password: string, phone: string) => Promise<User>;
   updateProfile: (input: { name: string; phone: string; avatar?: string }) => Promise<User>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  applyProfileUpdate: (profile: User) => void;
   logout: () => void;
   clearError: () => void;
 }
@@ -38,34 +40,49 @@ function readCachedUser(): User | null {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [accessToken, setAccessToken] = useState(() => sessionStorage.getItem(AUTH_TOKEN_KEY));
+  const [sessionVersion, setSessionVersion] = useState(0);
   const [user, setUser] = useState<User | null>(readCachedUser);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const token = sessionStorage.getItem(AUTH_TOKEN_KEY);
+    const token = accessToken;
     if (!token) {
       setLoading(false);
       return;
     }
 
+    let active = true;
     api.auth.me()
       .then((profile) => {
+        if (!active) return;
         setUser(profile);
         sessionStorage.setItem(AUTH_USER_KEY, JSON.stringify(profile));
       })
       .catch((reason: unknown) => {
+        if (!active) return;
         sessionStorage.removeItem(AUTH_TOKEN_KEY);
         sessionStorage.removeItem(AUTH_USER_KEY);
+        setAccessToken(null);
+        setSessionVersion((version) => version + 1);
+        setUser(null);
         setError(reason instanceof ApiError && reason.status === 401
           ? 'Your session has expired. Please sign in again.'
           : getErrorMessage(reason));
       })
-      .finally(() => setLoading(false));
-  }, []);
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [accessToken]);
 
   useEffect(() => {
     const handleUnauthorized = () => {
+      sessionStorage.removeItem(AUTH_TOKEN_KEY);
+      sessionStorage.removeItem(AUTH_USER_KEY);
+      setAccessToken(null);
+      setSessionVersion((version) => version + 1);
       setUser(null);
       setError('Your session has expired. Please sign in again.');
     };
@@ -76,6 +93,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const persistSession = (token: string, profile: User) => {
     sessionStorage.setItem(AUTH_TOKEN_KEY, token);
     sessionStorage.setItem(AUTH_USER_KEY, JSON.stringify(profile));
+    setAccessToken(token);
+    setSessionVersion((version) => version + 1);
     setUser(profile);
     setError(null);
   };
@@ -115,6 +134,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return profile;
   };
 
+  const applyProfileUpdate = (profile: User) => {
+    setUser((current) => {
+      if (!current || current.id !== profile.id) return current;
+      sessionStorage.setItem(AUTH_USER_KEY, JSON.stringify(profile));
+      return profile;
+    });
+  };
+
   const changePassword = async (currentPassword: string, newPassword: string) => {
     await api.auth.changePassword({ currentPassword, newPassword });
   };
@@ -122,12 +149,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     sessionStorage.removeItem(AUTH_TOKEN_KEY);
     sessionStorage.removeItem(AUTH_USER_KEY);
+    setAccessToken(null);
     setUser(null);
     setError(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, error, login, loginWithOtp, sendOtpToEmail, signup, updateProfile, changePassword, logout, clearError: () => setError(null) }}>
+    <AuthContext.Provider value={{ user, sessionVersion, loading, error, login, loginWithOtp, sendOtpToEmail, signup, updateProfile, applyProfileUpdate, changePassword, logout, clearError: () => setError(null) }}>
       {children}
     </AuthContext.Provider>
   );
