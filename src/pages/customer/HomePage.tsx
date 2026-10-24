@@ -181,3 +181,5 @@ function ProductSection({ category, products }: { category: Category; products: 
     </div>
   );
 }
+
+// changes are there for git testing
