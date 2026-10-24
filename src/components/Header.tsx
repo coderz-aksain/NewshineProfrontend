@@ -244,7 +244,7 @@ export function Header() {
         </div>
 
         {/* Category bar */}
-        <div className="hidden h-[39px] items-center gap-1 overflow-x-auto bg-[#9de8e1] px-4 text-sm text-gray-800 lg:flex">
+        <div className="hidden h-[39px] items-center gap-1 overflow-x-auto bg-[#fefefe] px-4 text-sm text-gray-800 lg:flex">
           <button className="flex items-center gap-1 rounded px-2 py-1 font-medium hover:border border-gray-400">
             {/* <Menu size={16} /> All */}
           </button>
