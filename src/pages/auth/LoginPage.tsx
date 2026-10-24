@@ -92,14 +92,14 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-[#c3d5da] to-[#edf4f4] px-3 py-6 sm:px-4 sm:py-8">
+    <div className="flex min-h-screen items-center justify-center bg-white px-3 py-6 sm:px-4 sm:py-8">
       <div className="w-full max-w-md">
         <div className="text-center mb-6">
           <BrandLogo className="mx-auto h-28 w-28" />
           <p className="text-sm text-gray-700 mt-1">Your trusted shopping partner</p>
         </div>
 
-        <div className="rounded-lg bg-white p-4 shadow-lg sm:p-6">
+        <div className="rounded-lg bg-slate-100 p-4 shadow-lg sm:p-6">
           <h1 className="text-2xl font-bold text-gray-900 mb-1">
             {mode === 'login' ? 'Sign In' : 'Create Account'}
           </h1>

@@ -262,7 +262,7 @@ export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: s
 
           {/* Results */}
           <div className="min-w-0 flex-1">
-            {selectedCategoryInfo && (
+            {/* {selectedCategoryInfo && (
               <section className="mb-3 overflow-hidden rounded-lg bg-white" aria-label={`${selectedCategoryInfo.name} category`}>
                 {selectedCategoryInfo.imageUrl && (
                   <img src={selectedCategoryInfo.imageUrl} alt="" className="h-36 w-full object-cover" />
@@ -272,7 +272,7 @@ export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: s
                   {selectedCategoryInfo.description && <p className="mt-1 text-sm text-gray-600">{selectedCategoryInfo.description}</p>}
                 </div>
               </section>
-            )}
+            )} */}  
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-3">
               <div>
                 <p className="text-sm text-gray-700">
