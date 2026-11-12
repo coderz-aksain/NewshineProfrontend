@@ -7,6 +7,7 @@ import { SocketProvider } from '@/context/SocketContext';
 import { RouterProvider, useRouter } from '@/context/RouterContext';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { ProductAssistant } from '@/components/ProductAssistant';
 import { HomePage } from '@/pages/customer/HomePage';
 import { ProductDetailPage } from '@/pages/customer/ProductDetailPage';
 import { SearchPage } from '@/pages/customer/SearchPage';
@@ -14,6 +15,7 @@ import { CartPage } from '@/pages/customer/CartPage';
 import { CheckoutPage } from '@/pages/customer/CheckoutPage';
 import { OrdersPage } from '@/pages/customer/OrdersPage';
 import { AccountPage } from '@/pages/customer/AccountPage';
+import { InformationPage } from '@/pages/customer/InformationPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { StockManagerDashboard } from '@/pages/stock-manager/StockManagerDashboard';
 import { AdminDashboard } from '@/pages/admin/AdminDashboard';
@@ -83,6 +85,21 @@ function AppRoutes() {
     content = <OrdersPage />;
   } else if (path === '/account') {
     content = <AccountPage />;
+  } else if (
+    [
+      '/about',
+      '/careers',
+      '/press',
+      '/blog',
+      '/help',
+      '/shipping',
+      '/returns',
+      '/contact',
+      '/terms',
+      '/privacy',
+    ].includes(path)
+  ) {
+    content = <InformationPage path={path} />;
   } else {
     content = (
       <div className="bg-[#edf4f4] min-h-screen flex items-center justify-center">
@@ -99,6 +116,7 @@ function AppRoutes() {
     <div className="min-h-screen flex flex-col">
       <Header />
       <main className="flex-1">{content}</main>
+      <ProductAssistant />
       <Footer />
     </div>
   );
