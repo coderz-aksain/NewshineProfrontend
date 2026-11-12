@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { Link } from '@/context/RouterContext';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useRouter } from '@/context/RouterContext';
 import { useAuth } from '@/context/AuthContext';
 import { useStore } from '@/context/StoreContext';
 import { LoadingIndicator, LoadingSpinner } from '@/components/LoadingIndicator';
 import { formatINR, formatDateTime, formatDate } from '@/utils/format';
 import type { OrderStatus } from '@/types';
 import { Package, MapPin, Clock, Check, Truck, X } from 'lucide-react';
+import { orderMatchesReference } from '@/services/realtimeSocket';
 
 const statusColors: Record<OrderStatus, string> = {
   pending: 'bg-gray-100 text-gray-700',
@@ -29,8 +30,36 @@ const statusOrder: OrderStatus[] = ['pending', 'confirmed', 'packed', 'out_for_d
 
 export function OrdersPage() {
   const { user } = useAuth();
-  const { orders, cancelOrder, loading } = useStore();
+  const { route } = useRouter();
+  const { orders, cancelOrder, loading, refresh } = useStore();
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [highlightedOrderId, setHighlightedOrderId] = useState<string | null>(null);
+  const requestedOrderReference = useRef('');
+  const orderReference = route.params.orderNumber || '';
+  const myOrders = useMemo(() => user ? orders.filter((o) => o.customerId === user.id) : [], [orders, user]);
+
+  useEffect(() => {
+    if (!user || !orderReference) {
+      requestedOrderReference.current = '';
+      setHighlightedOrderId(null);
+      return;
+    }
+
+    const matchingOrder = myOrders.find((order) => orderMatchesReference(order, orderReference));
+    if (matchingOrder) {
+      setHighlightedOrderId(matchingOrder.id);
+      window.requestAnimationFrame(() => {
+        const orderElement = Array.from(document.querySelectorAll<HTMLElement>('[data-order-id]'))
+          .find((element) => element.dataset.orderId === matchingOrder.id);
+        orderElement?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      return;
+    }
+    if (!loading && requestedOrderReference.current !== orderReference) {
+      requestedOrderReference.current = orderReference;
+      refresh();
+    }
+  }, [user, orderReference, myOrders, loading, refresh]);
 
   if (!user) {
     return (
@@ -44,8 +73,6 @@ export function OrdersPage() {
       </div>
     );
   }
-
-  const myOrders = orders.filter((o) => o.customerId === user.id);
 
   if (loading && orders.length === 0) {
     return (
@@ -80,7 +107,11 @@ export function OrdersPage() {
             const isCancelled = order.status === 'cancelled';
 
             return (
-              <div key={order.id} className="min-w-0 rounded-lg bg-white p-3 sm:p-4">
+              <div
+                key={order.id}
+                data-order-id={order.id}
+                className={`min-w-0 rounded-lg p-3 transition-colors sm:p-4 ${highlightedOrderId === order.id ? 'bg-teal-50 ring-2 ring-[#36a9a1]' : 'bg-white'}`}
+              >
                 {/* Order header */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-200">
                   <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-3 sm:gap-6">

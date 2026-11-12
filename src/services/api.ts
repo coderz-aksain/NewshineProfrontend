@@ -375,6 +375,7 @@ export interface AppNotification {
   title: string;
   message: string;
   orderNumber: string;
+  orderId: string;
   readAt: string | null;
   createdAt: string;
 }
@@ -390,12 +391,15 @@ export function normalizeNotification(value: unknown): AppNotification {
   if (!id || !type) {
     throw new ApiError('The API returned an invalid notification record.', 0);
   }
+  const data = isRecord(record.data) ? record.data : {};
+  const order = isRecord(record.order) ? record.order : isRecord(data.order) ? data.order : {};
   return {
     id,
     type,
     title: stringValue(record.title) || (type === 'new_order' ? 'New order placed' : type === 'delivery_assignment' ? 'New delivery assigned' : 'New notification'),
     message: stringValue(record.message) || '',
-    orderNumber: stringValue(record.orderNumber) || '',
+    orderNumber: stringValue(record.orderNumber) || stringValue(data.orderNumber) || stringValue(order.orderNumber) || '',
+    orderId: stringValue(record.orderId) || stringValue(data.orderId) || stringValue(order.id) || stringValue(order._id) || '',
     readAt: stringValue(record.readAt) || null,
     createdAt: stringValue(record.createdAt) || '',
   };

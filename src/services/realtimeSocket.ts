@@ -107,6 +107,12 @@ export function upsertById<T extends { id: string }>(items: T[], item: T): T[] {
   return items.map((current) => current.id === item.id ? item : current);
 }
 
+export function orderMatchesReference(order: Order, reference: string): boolean {
+  const normalizedReference = reference.trim().toLocaleLowerCase();
+  return Boolean(normalizedReference)
+    && [order.id, order.orderNumber || ''].some((value) => value.trim().toLocaleLowerCase() === normalizedReference);
+}
+
 function upsertOrder(orders: Order[], order: Order): Order[] {
   const current = orders.find((candidate) => candidate.id === order.id);
   const currentTimestamp = current?.updatedAt ? Date.parse(current.updatedAt) : Number.NaN;

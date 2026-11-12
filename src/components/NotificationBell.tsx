@@ -41,9 +41,10 @@ export function NotificationBell({ tone = 'dark' }: { tone?: 'dark' | 'light' })
 
   if (!user || !isSupportedRole) return null;
 
-  const openNotification = (notificationId: string, orderNumber: string) => {
+  const openNotification = (notificationId: string, orderNumber: string, orderId: string) => {
     setOpen(false);
     void markRead(notificationId);
+    const orderReference = orderNumber || orderId;
     const destination = user.role === 'customer'
       ? '/orders'
       : user.role === 'delivery_partner'
@@ -51,8 +52,8 @@ export function NotificationBell({ tone = 'dark' }: { tone?: 'dark' | 'light' })
         : user.role === 'stock_manager'
           ? '/stock_manager'
           : '/admin';
-    navigate(orderNumber
-      ? `${destination}?orderNumber=${encodeURIComponent(orderNumber)}`
+    navigate(orderReference
+      ? `${destination}?orderNumber=${encodeURIComponent(orderReference)}`
       : destination);
   };
 
@@ -137,7 +138,7 @@ export function NotificationBell({ tone = 'dark' }: { tone?: 'dark' | 'light' })
                     <li key={notification.id}>
                       <button
                         type="button"
-                        onClick={() => openNotification(notification.id, notification.orderNumber)}
+                        onClick={() => openNotification(notification.id, notification.orderNumber, notification.orderId)}
                         className={`w-full px-4 py-3 text-left transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#f08804] ${isUnread ? 'bg-amber-50/70' : 'bg-white'}`}
                       >
                         <span className="flex items-start gap-3">
@@ -150,7 +151,11 @@ export function NotificationBell({ tone = 'dark' }: { tone?: 'dark' | 'light' })
                               <time dateTime={notification.createdAt}>{formatNotificationDate(notification.createdAt) || 'Just now'}</time>
                             </span>
                           </span>
-                          {notification.orderNumber && <span className="shrink-0 pt-0.5 text-xs font-medium text-[#9a4d00]">{notification.orderNumber}</span>}
+                          {(notification.orderNumber || notification.orderId) && (
+                            <span className="shrink-0 pt-0.5 text-xs font-medium text-[#9a4d00]">
+                              {notification.orderNumber || notification.orderId}
+                            </span>
+                          )}
                         </span>
                       </button>
                     </li>

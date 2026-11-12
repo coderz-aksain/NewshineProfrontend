@@ -7,6 +7,7 @@ import {
   applyDeliveryUnassignment,
   applyUpdatedOrder,
   AuthenticatedSocketClient,
+  orderMatchesReference,
   upsertById,
 } from '../src/services/realtimeSocket.ts';
 
@@ -97,6 +98,7 @@ test('normalizes notification events with and without an associated order', () =
     title: 'Order updated',
     message: 'Your order is packed.',
     orderNumber: '',
+    orderId: 'order-1',
     readAt: null,
     createdAt: '2026-10-15T12:00:00.000Z',
   });
@@ -113,6 +115,14 @@ test('upserts realtime records without duplicating matching IDs', () => {
     { id: 'order-3', status: 'pending' },
     ...initial,
   ]);
+});
+
+test('matches notification order references by ID or display order number', () => {
+  const order = { id: 'database-id', orderNumber: 'NSP-1001' };
+
+  assert.equal(orderMatchesReference(order, 'database-id'), true);
+  assert.equal(orderMatchesReference(order, 'nsp-1001'), true);
+  assert.equal(orderMatchesReference(order, 'other-order'), false);
 });
 
 test("applies order events only to the signed-in user's relevant dashboard list", () => {

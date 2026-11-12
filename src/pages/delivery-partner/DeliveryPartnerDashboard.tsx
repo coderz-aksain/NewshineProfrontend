@@ -8,6 +8,7 @@ import { formatINR, formatDateTime, formatDate } from '@/utils/format';
 import type { Order, OrderStatus } from '@/types';
 import { ApiError, api } from '@/services/api';
 import { canRequestDeliveryOtp, isValidDeliveryOtp } from '@/pages/delivery-partner/deliveryOtp';
+import { orderMatchesReference } from '@/services/realtimeSocket';
 import { Truck, Package, Check, Clock, MapPin, Phone, Navigation, X, MailCheck, type LucideIcon } from 'lucide-react';
 
 type View = 'overview' | 'active' | 'history';
@@ -25,7 +26,7 @@ const statusLabels: Record<OrderStatus, string> = {
 export function DeliveryPartnerDashboard() {
   const { route } = useRouter();
   const { user } = useAuth();
-  const { orders, updateOrderStatus, confirmDelivery, loading: ordersLoading } = useStore();
+  const { orders, updateOrderStatus, confirmDelivery, loading: ordersLoading, refresh } = useStore();
   const [view, setView] = useState<View>('overview');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [confirmSendCode, setConfirmSendCode] = useState(false);
@@ -38,13 +39,29 @@ export function DeliveryPartnerDashboard() {
   const [confirmingDelivery, setConfirmingDelivery] = useState(false);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const deliveryActionInFlight = useRef(false);
+  const requestedOrderReference = useRef('');
 
   useEffect(() => {
-    const orderNumber = route.params.orderNumber;
-    if (!orderNumber || !user || user.role !== 'delivery_partner') return;
-    const order = orders.find((candidate) => candidate.orderNumber === orderNumber && candidate.deliveryPartnerId === user.id);
-    setSelectedOrder(order || null);
-  }, [route.params.orderNumber, orders, user]);
+    const orderReference = route.params.orderNumber || '';
+    if (!orderReference || !user || user.role !== 'delivery_partner') {
+      if (!orderReference) {
+        requestedOrderReference.current = '';
+        setSelectedOrder(null);
+      }
+      return;
+    }
+    const order = orders.find((candidate) => orderMatchesReference(candidate, orderReference)
+      && candidate.deliveryPartnerId === user.id);
+    if (order) {
+      setSelectedOrder(order);
+      return;
+    }
+    setSelectedOrder(null);
+    if (!ordersLoading && requestedOrderReference.current !== orderReference) {
+      requestedOrderReference.current = orderReference;
+      refresh();
+    }
+  }, [route.params.orderNumber, orders, user, ordersLoading, refresh]);
 
   useEffect(() => {
     setConfirmSendCode(false);

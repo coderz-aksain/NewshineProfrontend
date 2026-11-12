@@ -11,6 +11,7 @@ import { api, type AdminUser, type Advertisement } from '@/services/api';
 import { saveAdvertisementWithImage, validateAdvertisementImageFiles, type SelectedProductImage } from '@/pages/stock-manager/productImages';
 import { canManageCategories } from '@/pages/category-management/categoryPermissions';
 import { useSocketEvent, useSocketReconnect } from '@/context/SocketContext';
+import { orderMatchesReference } from '@/services/realtimeSocket';
 
 type View = 'overview' | 'orders' | 'stock' | 'delivery' | 'users' | 'ads' | 'audit';
 
@@ -41,10 +42,11 @@ const adminStatusOptions: Partial<Record<OrderStatus, OrderStatus[]>> = {
 export function AdminDashboard() {
   const { route } = useRouter();
   const { user } = useAuth();
-  const { products, orders, cancelOrder, updateOrderStatus, assignOrder } = useStore();
+  const { products, orders, loading: ordersLoading, refresh, cancelOrder, updateOrderStatus, assignOrder } = useStore();
   const [view, setView] = useState<View>(route.params.orderNumber ? 'orders' : 'overview');
   const [orderSearch, setOrderSearch] = useState(route.params.orderNumber || '');
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>('all');
+  const requestedOrderReference = useRef('');
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
   const [deliveryPartners, setDeliveryPartners] = useState<AdminUser[]>([]);
   const [adminAds, setAdminAds] = useState<Advertisement[]>([]);
@@ -94,11 +96,37 @@ export function AdminDashboard() {
   }, []);
 
   useEffect(() => {
-    if (route.path === '/admin' && route.params.orderNumber) {
-      setView('orders');
-      setOrderSearch(route.params.orderNumber);
-    }
+    const orderReference = route.params.orderNumber;
+    if (route.path !== '/admin' || !orderReference) return;
+    setView('orders');
+    setOrderSearch(orderReference);
+    setOrderStatusFilter('all');
   }, [route.path, route.params.orderNumber]);
+
+  useEffect(() => {
+    const orderReference = route.params.orderNumber;
+    if (route.path !== '/admin' || !orderReference) {
+      requestedOrderReference.current = '';
+      return;
+    }
+    if (orders.some((order) => orderMatchesReference(order, orderReference))
+      || ordersLoading
+      || requestedOrderReference.current === orderReference) return;
+    requestedOrderReference.current = orderReference;
+    refresh();
+  }, [route.path, route.params.orderNumber, orders, ordersLoading, refresh]);
+
+  useEffect(() => {
+    const orderReference = route.params.orderNumber;
+    if (view !== 'orders' || !orderReference) return;
+    const matchingOrder = orders.find((order) => orderMatchesReference(order, orderReference));
+    if (!matchingOrder) return;
+    window.requestAnimationFrame(() => {
+      const orderRow = Array.from(document.querySelectorAll<HTMLElement>('[data-order-reference]'))
+        .find((element) => element.dataset.orderReference === matchingOrder.id);
+      orderRow?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }, [view, route.params.orderNumber, orders]);
 
   const removeSelectedAdImage = () => {
     if (adPreviewUrlRef.current) URL.revokeObjectURL(adPreviewUrlRef.current);
@@ -232,6 +260,7 @@ export function AdminDashboard() {
   const statusCounts: Record<string, number> = {};
   orders.forEach((o) => { statusCounts[o.status] = (statusCounts[o.status] || 0) + 1; });
 
+  const notificationOrderReference = route.params.orderNumber?.trim().toLocaleLowerCase() || '';
   const filteredOrders = orders.filter((o) => {
     if (orderStatusFilter !== 'all' && o.status !== orderStatusFilter) return false;
     if (orderSearch && !o.id.toLowerCase().includes(orderSearch.toLowerCase()) && !(o.orderNumber || '').toLowerCase().includes(orderSearch.toLowerCase()) && !o.customerName.toLowerCase().includes(orderSearch.toLowerCase())) return false;
@@ -365,7 +394,11 @@ export function AdminDashboard() {
                 </thead>
                 <tbody>
                   {orders.slice(0, 5).map((o) => (
-                    <tr key={o.id} className="border-b border-gray-100 hover:bg-gray-50">
+                    <tr
+                      key={o.id}
+                      data-order-reference={o.id}
+                      className={`border-b border-gray-100 hover:bg-gray-50 ${notificationOrderReference && orderMatchesReference(o, notificationOrderReference) ? 'bg-teal-50' : ''}`}
+                    >
                       <td className="py-3 pr-4 font-medium">{o.orderNumber || o.id}</td>
                       <td className="py-3 pr-4 text-gray-700">{o.customerName}</td>
                       <td className="py-3 pr-4 text-gray-600">{o.items.length}</td>
@@ -432,7 +465,7 @@ export function AdminDashboard() {
               <tbody>
                 {filteredOrders.map((o) => (
                   <tr key={o.id} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="py-3 pr-4 font-medium">{o.id}</td>
+                    <td className="py-3 pr-4 font-medium" title={o.id}>{o.orderNumber || o.id}</td>
                     <td className="py-3 pr-4 text-gray-700">{o.customerName}</td>
                     <td className="py-3 pr-4 text-gray-600">{o.customerPhone}</td>
                     <td className="py-3 pr-4 text-gray-600">{o.items.length}</td>
