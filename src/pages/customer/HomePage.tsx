@@ -4,6 +4,7 @@ import { ProductCard } from '@/components/ProductCard';
 import { LoadingIndicator } from '@/components/LoadingIndicator';
 import { formatINR, discountPercent } from '@/utils/format';
 import { Truck, Shield, RefreshCw, Headphones, Package } from 'lucide-react';
+import type { Advertisement } from '@/services/api';
 import type { Category, Product } from '@/types';
 
 export function HomePage() {
@@ -17,55 +18,47 @@ export function HomePage() {
     );
   }
 
-  const activeAds = ads.filter((ad) => {
+  const activeAds = ads.filter((ad) => ad.isActive);
+  const heroAd = activeAds.find((ad) => {
     const placement = ad.placement.toLowerCase();
-    return ad.isActive && (placement.includes('home') || placement.includes('hero') || placement.includes('banner'));
+    return placement.includes('hero') || placement.includes('home');
   });
-  const heroBanners = activeAds.length
-    ? activeAds.map((ad) => ({
-      title: ad.title,
-      subtitle: ad.description,
-      category: '',
-      image: ad.imageUrl,
-      targetUrl: ad.targetUrl,
-    }))
-    : categories.slice(0, 3).map((category) => ({
-      title: category.name,
-      subtitle: category.description || `Explore products in ${category.name}`,
-      image: category.imageUrl || products.find((product) => product.category === category.name)?.images[0] || '',
-      targetUrl: `/search?category=${encodeURIComponent(category.name)}`,
-    }));
+  const bannerAd = activeAds.find((ad) => ad.placement.toLowerCase().includes('banner'));
+  const sidebarAd = activeAds.find((ad) => ad.placement.toLowerCase().includes('sidebar'));
+  const heroCategory = categories[0];
 
   const dealsProducts = products.filter((p) => discountPercent(p.mrp, p.price) >= 20).slice(0, 10);
 
   return (
     <div className="bg-[#edf4f4] min-h-screen">
-      {/* Hero banners */}
-      <div className="bg-gradient-to-b from-[#c3d5da] to-[#edf4f4] pt-4 pb-2">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {heroBanners.map((banner) => (
-              <a
-                key={banner.title}
-                href={banner.targetUrl?.startsWith('/') ? `#${banner.targetUrl}` : banner.targetUrl || '#/'}
-                className="group relative h-56 overflow-hidden rounded-lg bg-white shadow-sm transition-shadow hover:shadow-lg md:h-72 lg:h-80"
+      {(heroAd || heroCategory) && (
+        <section aria-label="Featured advertisement" className="bg-gradient-to-b from-[#c3d5da] to-[#edf4f4] px-4 pt-4 pb-2">
+          <div className="mx-auto max-w-7xl">
+            {heroAd ? (
+              <AdvertisementLink ad={heroAd} className="group relative block aspect-[16/7] min-h-40 max-h-[34rem] w-full overflow-hidden rounded-lg bg-[#36a9a1] shadow-sm sm:min-h-56" imageClassName="object-cover" />
+            ) : heroCategory ? (
+              <Link
+                to={`/search?category=${encodeURIComponent(heroCategory.name)}`}
+                className="group relative block aspect-[16/7] min-h-40 max-h-[34rem] w-full overflow-hidden rounded-lg bg-[#36a9a1] shadow-sm sm:min-h-56"
               >
-                {banner.image ? (
-                  <img src={banner.image} alt="" className="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:opacity-95 group-hover:scale-105 transition-all duration-300" />
-                ) : (
-                  <div className="absolute inset-0 bg-[#36a9a1]" aria-hidden="true" />
+                {(heroCategory.imageUrl || products.find((product) => product.category === heroCategory.name)?.images[0]) && (
+                  <img
+                    src={heroCategory.imageUrl || products.find((product) => product.category === heroCategory.name)?.images[0]}
+                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover opacity-85 transition-all duration-300 group-hover:scale-105 group-hover:opacity-95"
+                  />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#123735]/85 via-[#123735]/20 to-transparent" />
-                <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5 lg:p-6">
-                  <h2 className="text-white font-bold text-xl leading-tight sm:text-2xl lg:text-3xl">{banner.title}</h2>
-                  <p className="mt-1 line-clamp-2 text-sm text-white/85 sm:text-base">{banner.subtitle}</p>
-                  <span className="inline-block mt-3 text-sm text-[#9de8e1] font-semibold group-hover:underline">Shop now →</span>
+                <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6 lg:p-8">
+                  <h2 className="text-xl font-bold leading-tight text-white sm:text-2xl lg:text-4xl">{heroCategory.name}</h2>
+                  <p className="mt-1 text-sm text-white/85 sm:text-base">{heroCategory.description || `Explore products in ${heroCategory.name}`}</p>
+                  <span className="mt-3 inline-block text-sm font-semibold text-[#9de8e1] group-hover:underline">Shop now →</span>
                 </div>
-              </a>
-            ))}
+              </Link>
+            ) : null}
           </div>
-        </div>
-      </div>
+        </section>
+      )}
 
       {/* Category cards */}
       <div className="max-w-7xl mx-auto px-4 mt-4">
@@ -97,8 +90,14 @@ export function HomePage() {
         </div>
       </div>
 
+      {bannerAd && (
+        <section aria-label="Banner advertisement" className="mx-auto mt-4 max-w-7xl px-4">
+          <AdvertisementLink ad={bannerAd} className="group relative block aspect-[16/5] min-h-28 max-h-64 w-full overflow-hidden rounded-lg bg-[#36a9a1] shadow-sm sm:min-h-36" imageClassName="object-cover" />
+        </section>
+      )}
+
       {/* Today's Deals */}
-      <div className="max-w-7xl mx-auto px-4 mt-4">
+      <div className={`mx-auto mt-4 max-w-7xl px-4 ${sidebarAd ? 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]' : ''}`}>
         <div className="bg-white rounded-lg p-4 shadow-sm sm:p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold text-gray-900 sm:text-2xl">Today's Deals</h2>
@@ -119,6 +118,11 @@ export function HomePage() {
             ))}
           </div>
         </div>
+        {sidebarAd && (
+          <aside aria-label="Sidebar advertisement" className="lg:sticky lg:top-24 lg:self-start">
+            <AdvertisementLink ad={sidebarAd} className="group relative block min-h-56 overflow-hidden rounded-lg bg-[#36a9a1] shadow-sm sm:min-h-72 lg:min-h-[24rem]" imageClassName="object-cover" />
+          </aside>
+        )}
       </div>
 
       {categories.map((category) => (
@@ -153,6 +157,30 @@ export function HomePage() {
         </div>
       </div>
     </div>
+  );
+}
+
+function AdvertisementLink({
+  ad,
+  className,
+  imageClassName,
+}: {
+  ad: Advertisement;
+  className: string;
+  imageClassName: string;
+}) {
+  const href = ad.targetUrl.startsWith('/') ? `#${ad.targetUrl}` : ad.targetUrl || '#/';
+
+  return (
+    <a href={href} className={className}>
+      {ad.imageUrl && <img src={ad.imageUrl} alt="" className={`absolute inset-0 h-full w-full ${imageClassName}`} />}
+      <div className="absolute inset-0 bg-gradient-to-t from-[#123735]/85 via-[#123735]/20 to-transparent" />
+      <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6">
+        <h2 className="text-xl font-bold leading-tight text-white sm:text-2xl">{ad.title}</h2>
+        {ad.description && <p className="mt-1 line-clamp-2 text-sm text-white/85 sm:text-base">{ad.description}</p>}
+        <span className="mt-3 inline-block text-sm font-semibold text-[#9de8e1] group-hover:underline">Shop now →</span>
+      </div>
+    </a>
   );
 }
 

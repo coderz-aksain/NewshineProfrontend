@@ -705,11 +705,14 @@ export function AdminDashboard() {
             <h2 className="md:col-span-2 text-lg font-bold text-gray-900">{editingAdId ? 'Edit Advertisement' : 'Create Advertisement'}</h2>
             <input required placeholder="Title" value={adDraft.title} onChange={(event) => setAdDraft({ ...adDraft, title: event.target.value })} className="min-w-0 rounded border border-gray-300 px-3 py-2 text-sm" />
             <select required value={adDraft.placement} onChange={(event) => setAdDraft({ ...adDraft, placement: event.target.value })} className="min-w-0 rounded border border-gray-300 px-3 py-2 text-sm">
-              <option value="hero">Hero</option>
-              <option value="banner">Banner</option>
-              <option value="sidebar">Sidebar</option>
+              <option value="hero">Hero — single full-width ad at the top</option>
+              <option value="banner">Banner — wide ad below category cards</option>
+              <option value="sidebar">Sidebar — beside Today's Deals (below on mobile)</option>
               <option value="product">Product</option>
             </select>
+            <p className="text-xs text-gray-500 md:col-span-2">
+              Only the first active ad for each placement is shown on the homepage.
+            </p>
             <div className="md:col-span-2">
               <label className="mb-1 block text-sm font-medium text-gray-700">Advertisement Image</label>
               <div

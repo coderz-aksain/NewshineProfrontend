@@ -4,14 +4,15 @@ import { useAuth } from '@/context/AuthContext';
 import { StarRating } from '@/components/StarRating';
 import { formatINR, discountPercent } from '@/utils/format';
 import type { Product } from '@/types';
-import { ShoppingCart } from 'lucide-react';
+import { Minus, Plus, ShoppingCart } from 'lucide-react';
 
 export function ProductCard({ product }: { product: Product }) {
-  const { addToCart } = useCart();
+  const { items, addToCart, updateQuantity } = useCart();
   const { user } = useAuth();
   const { navigate } = useRouter();
   const outOfStock = product.stock === 0;
   const discount = discountPercent(product.mrp, product.price);
+  const cartQuantity = items.find((item) => item.product.id === product.id)?.quantity ?? 0;
 
   const handleAddToCart = () => {
     if (!user) {
@@ -61,14 +62,39 @@ export function ProductCard({ product }: { product: Product }) {
           )}
         </div>
         <div className="mt-auto pt-3">
-          <button
-            onClick={handleAddToCart}
-            disabled={outOfStock || (user !== null && user.role !== 'customer')}
-            className="w-full bg-[#9de8e1] hover:bg-[#75d8d0] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-gray-900 text-xs font-medium py-2 rounded-full border border-[#75d8d0] transition-colors flex items-center justify-center gap-1.5"
-          >
-            <ShoppingCart size={14} />
-            {outOfStock ? 'Unavailable' : 'Add to Cart'}
-          </button>
+          {cartQuantity > 0 && user?.role === 'customer' ? (
+            <div className="flex h-9 items-center justify-between rounded-full border border-[#75d8d0] bg-[#d7f5f2]">
+              <button
+                type="button"
+                onClick={() => updateQuantity(product.id, cartQuantity - 1)}
+                aria-label={`Decrease ${product.name} quantity`}
+                className="flex h-9 w-10 items-center justify-center rounded-l-full text-gray-800 transition-colors hover:bg-[#b9eee8]"
+              >
+                <Minus size={15} />
+              </button>
+              <span aria-live="polite" aria-label={`${cartQuantity} in cart`} className="min-w-8 text-center text-sm font-semibold text-gray-900">
+                {cartQuantity}
+              </span>
+              <button
+                type="button"
+                onClick={() => updateQuantity(product.id, cartQuantity + 1)}
+                disabled={cartQuantity >= product.stock}
+                aria-label={`Increase ${product.name} quantity`}
+                className="flex h-9 w-10 items-center justify-center rounded-r-full text-gray-800 transition-colors hover:bg-[#b9eee8] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Plus size={15} />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={handleAddToCart}
+              disabled={outOfStock || (user !== null && user.role !== 'customer')}
+              className="w-full bg-[#9de8e1] hover:bg-[#75d8d0] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-gray-900 text-xs font-medium py-2 rounded-full border border-[#75d8d0] transition-colors flex items-center justify-center gap-1.5"
+            >
+              <ShoppingCart size={14} />
+              {outOfStock ? 'Unavailable' : 'Add to Cart'}
+            </button>
+          )}
         </div>
       </div>
     </div>

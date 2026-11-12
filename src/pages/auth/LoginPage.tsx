@@ -3,7 +3,7 @@ import { useRouter } from '@/context/RouterContext';
 import { useAuth } from '@/context/AuthContext';
 import { BrandLogo } from '@/components/BrandLogo';
 import { LoadingSpinner } from '@/components/LoadingIndicator';
-import { ArrowRight, Eye, EyeOff, Lock, Mail, Phone } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, Mail, Phone, ShieldCheck, Sparkles } from 'lucide-react';
 
 type AuthMode = 'login' | 'signup';
 type LoginMethod = 'password' | 'otp';
@@ -92,18 +92,51 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-white px-3 py-6 sm:px-4 sm:py-8">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-6">
-          <BrandLogo className="mx-auto h-28 w-28" />
-          <p className="text-sm text-gray-700 mt-1">Your trusted shopping partner</p>
-        </div>
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#e7f2f1] via-[#f7fbfa] to-[#d7e8e8] px-3 py-6 sm:px-6 sm:py-10">
+      <div className="grid w-full max-w-5xl overflow-hidden rounded-2xl bg-white shadow-xl md:min-h-[38rem] md:grid-cols-[0.9fr_1.1fr]">
+        <section className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#174d49] via-[#247c75] to-[#36a9a1] p-8 text-white md:flex lg:p-10">
+          <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full border border-white/10" aria-hidden="true" />
+          <div className="absolute -bottom-28 -left-20 h-72 w-72 rounded-full border border-white/10" aria-hidden="true" />
+          <div className="relative">
+            <BrandLogo className="h-24 w-24 rounded-xl bg-white p-2" />
+            <p className="mt-8 text-xs font-semibold uppercase tracking-[0.2em] text-[#b8f1eb]">New Shine Pro</p>
+            <h2 className="mt-3 text-3xl font-bold leading-tight lg:text-4xl">
+              A brighter home starts here.
+            </h2>
+            <p className="mt-4 max-w-sm text-sm leading-6 text-white/80">
+              Discover everyday cleaning essentials and enjoy a simple, convenient shopping experience.
+            </p>
+          </div>
+          <div className="relative space-y-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"><Sparkles size={18} /></span>
+              <span className="text-sm text-white/90">Products for every corner of your home</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"><ShieldCheck size={18} /></span>
+              <span className="text-sm text-white/90">A smooth and secure account experience</span>
+            </div>
+          </div>
+        </section>
 
-        <div className="rounded-lg bg-slate-100 p-4 shadow-lg sm:p-6">
+        <section className="flex flex-col justify-center p-5 sm:p-8 lg:p-12">
+          <div className="mb-6 text-center md:hidden">
+            <BrandLogo className="mx-auto h-20 w-20" />
+            <p className="mt-1 text-sm text-gray-600">Your trusted shopping partner</p>
+          </div>
+          <div className="mx-auto w-full max-w-md">
+          <div className="mb-6 hidden items-center gap-3 md:flex">
+            <BrandLogo className="h-12 w-12 rounded-lg bg-[#edf8f7] p-1" />
+            <div>
+              <p className="font-semibold text-gray-900">New Shine Pro</p>
+              <p className="text-xs text-gray-500">Your trusted shopping partner</p>
+            </div>
+          </div>
+          <div className="rounded-xl border border-gray-100 bg-white sm:p-1">
           <h1 className="text-2xl font-bold text-gray-900 mb-1">
             {mode === 'login' ? 'Sign In' : 'Create Account'}
           </h1>
-          <p className="text-sm text-gray-500 mb-4">
+          <p className="text-sm text-gray-500 mb-5">
             {mode === 'login' ? 'Welcome back! Please sign in to continue.' : 'Join ShinePro and start shopping today.'}
           </p>
 
@@ -315,7 +348,7 @@ export function LoginPage() {
             {mode === 'login' ? 'New to ShinePro?' : 'Already have an account?'}{' '}
             <button
               onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setOtpSent(false); setMessage(null); }}
-              className="text-blue-600 hover:text-[#c45500] hover:underline font-medium"
+            className="rounded font-medium text-[#187c75] hover:text-[#c45500] hover:underline focus:outline-none focus:ring-2 focus:ring-[#9de8e1] focus:ring-offset-2"
             >
               {mode === 'login' ? 'Create an account' : 'Sign in'}
             </button>
@@ -323,8 +356,10 @@ export function LoginPage() {
           <p className="mt-4 text-xs text-center text-gray-500">
             Use either the registered email and password or a one-time email OTP for account access.
           </p>
+          </div>
+          </div>
+        </section>
         </div>
       </div>
-    </div>
   );
 }
