@@ -187,12 +187,12 @@ export function ProductDetailPage({ productId }: { productId: string }) {
               {discount > 0 && (
                 <span className="text-sm text-gray-500 line-through ml-2">{formatINR(product.mrp)}</span>
               )}
-              <p className="text-sm text-gray-600 mt-2 flex items-center gap-1">
+              {/* <p className="text-sm text-gray-600 mt-2 flex items-center gap-1">
                 <Truck size={16} /> FREE delivery by tomorrow
               </p>
               <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
                 <MapPin size={12} /> Deliver to Bengaluru 560038
-              </p>
+              </p> */}
               {outOfStock ? (
                 <p className="text-[#ff6161] font-medium mt-3">Out of Stock</p>
               ) : (
