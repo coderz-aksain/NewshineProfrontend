@@ -6,17 +6,14 @@ import { useStore } from '@/context/StoreContext';
 import { formatINR } from '@/utils/format';
 import type { Order } from '@/types';
 import { Check, CreditCard, Lock, Truck, ChevronRight } from 'lucide-react';
-import { api, type RazorpayOrderSession, type RazorpayPaymentResult } from '@/services/api';
-import { loadRazorpayScript, openRazorpayCheckout } from './razorpayCheckout';
 import { LoadingSpinner } from '@/components/LoadingIndicator';
 
 export function CheckoutPage() {
   const { items, subtotal, clearCart } = useCart();
   const { user } = useAuth();
-  const { addOrder, refresh } = useStore();
+  const { addOrder } = useStore();
 
   const [step, setStep] = useState<'address' | 'payment' | 'review' | 'success'>('address');
-  const [paymentMethod, setPaymentMethod] = useState<'razorpay' | 'cod'>('razorpay');
   const [address, setAddress] = useState({
     fullName: user?.name || '',
     phone: user?.phone || '',
@@ -28,13 +25,9 @@ export function CheckoutPage() {
   const [processing, setProcessing] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
   const [completedOrderId, setCompletedOrderId] = useState<string | null>(null);
-  const [completedPaymentMethod, setCompletedPaymentMethod] = useState<'razorpay' | 'cod'>('razorpay');
   const [orderError, setOrderError] = useState<string | null>(null);
-  const [checkoutStatus, setCheckoutStatus] = useState<'idle' | 'creating' | 'loading' | 'payment' | 'verifying'>('idle');
+  const [checkoutStatus, setCheckoutStatus] = useState<'idle' | 'creating'>('idle');
   const checkoutLockRef = useRef(false);
-  const checkoutFinishedRef = useRef(false);
-  const pendingCheckoutRef = useRef<RazorpayOrderSession | null>(null);
-  const pendingPaymentRef = useRef<{ orderId: string; result: RazorpayPaymentResult } | null>(null);
 
   const shipping = subtotal >= 999 ? 0 : 99;
   const total = subtotal + shipping;
@@ -65,41 +58,13 @@ export function CheckoutPage() {
     );
   }
 
-  const completeVerifiedPayment = async (orderId: string, result: RazorpayPaymentResult) => {
-    setCheckoutStatus('verifying');
-    setOrderError(null);
-    try {
-      await api.orders.verifyRazorpayPayment(orderId, result);
-      pendingPaymentRef.current = null;
-      pendingCheckoutRef.current = null;
-      setCompletedOrderId(orderId);
-      setCompletedPaymentMethod('razorpay');
-      clearCart();
-      refresh();
-      setStep('success');
-      try {
-        setCompletedOrder(await api.orders.get(orderId));
-      } catch (error) {
-        setOrderError(error instanceof Error
-          ? `Payment verified. Order details could not be loaded: ${error.message}`
-          : 'Payment verified. Order details could not be loaded.');
-      }
-    } catch (error) {
-      setOrderError(error instanceof Error ? error.message : 'The backend could not verify the payment.');
-      checkoutLockRef.current = false;
-      setCheckoutStatus('idle');
-      setProcessing(false);
-    }
-  };
-
   const handlePlaceOrder = async () => {
     if (checkoutLockRef.current) return;
     checkoutLockRef.current = true;
     setProcessing(true);
     setOrderError(null);
-
-    if (paymentMethod === 'cod') {
-      setCheckoutStatus('creating');
+    setCheckoutStatus('creating');
+    try {
       const order = await addOrder({
         items: items.map(({ product, quantity }) => ({ productId: product.id, quantity })),
         address,
@@ -108,64 +73,15 @@ export function CheckoutPage() {
       if (order) {
         setCompletedOrder(order);
         setCompletedOrderId(order.id);
-        setCompletedPaymentMethod('cod');
         clearCart();
         setStep('success');
       } else {
         setOrderError('We could not place your order. Check the API error message and try again.');
       }
+    } finally {
       checkoutLockRef.current = false;
       setCheckoutStatus('idle');
       setProcessing(false);
-      return;
-    }
-
-    const pendingPayment = pendingPaymentRef.current;
-    if (pendingPayment) {
-      await completeVerifiedPayment(pendingPayment.orderId, pendingPayment.result);
-      return;
-    }
-
-    try {
-      setCheckoutStatus('creating');
-      if (!pendingCheckoutRef.current) {
-        pendingCheckoutRef.current = await api.orders.createRazorpay({
-          items: items.map(({ product, quantity }) => ({ productId: product.id, quantity })),
-          address,
-        });
-      }
-      const checkoutSession = pendingCheckoutRef.current;
-      setCheckoutStatus('loading');
-      await loadRazorpayScript();
-      checkoutFinishedRef.current = false;
-      let paymentFailureMessage: string | null = null;
-      setCheckoutStatus('payment');
-      openRazorpayCheckout(checkoutSession.payment, {
-        onSuccess: (result) => {
-          if (checkoutFinishedRef.current) return;
-          checkoutFinishedRef.current = true;
-          pendingPaymentRef.current = { orderId: checkoutSession.id, result };
-          void completeVerifiedPayment(checkoutSession.id, result);
-        },
-        onDismiss: () => {
-          if (checkoutFinishedRef.current) return;
-          checkoutFinishedRef.current = true;
-          checkoutLockRef.current = false;
-          setCheckoutStatus('idle');
-          setProcessing(false);
-          setOrderError(paymentFailureMessage || 'Payment was cancelled. You can try again without creating another order.');
-        },
-        onFailure: (failure) => {
-          if (checkoutFinishedRef.current) return;
-          paymentFailureMessage = failure.error?.description || failure.error?.reason || 'Razorpay could not complete the payment. Please try again.';
-          setOrderError(paymentFailureMessage);
-        },
-      });
-    } catch (error) {
-      checkoutLockRef.current = false;
-      setCheckoutStatus('idle');
-      setProcessing(false);
-      setOrderError(error instanceof Error ? error.message : 'Unable to start Razorpay checkout. Please try again.');
     }
   };
 
@@ -176,11 +92,9 @@ export function CheckoutPage() {
           <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
             <Check size={32} className="text-green-600" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 mt-4">{completedPaymentMethod === 'razorpay' ? 'Payment Verified!' : 'Order Placed Successfully!'}</h1>
+          <h1 className="text-2xl font-bold text-gray-900 mt-4">Order Placed Successfully!</h1>
           <p className="text-sm text-gray-600 mt-2">
-            {completedPaymentMethod === 'razorpay'
-              ? 'Your payment was confirmed by the server. Thank you for shopping with ShinePro.'
-              : 'Thank you for shopping with ShinePro. Pay with cash when your order is delivered.'}
+            Thank you for shopping with ShinePro. Pay with cash when your order is delivered.
           </p>
           <div className="bg-gray-50 rounded-lg p-4 mt-4 text-left">
             <div className="flex flex-wrap justify-between gap-x-3 py-1 text-sm">
@@ -193,7 +107,7 @@ export function CheckoutPage() {
             </div>}
             <div className="flex flex-wrap justify-between gap-x-3 py-1 text-sm">
               <span className="text-gray-500">Payment</span>
-              <span className="font-semibold">{completedPaymentMethod === 'razorpay' ? 'Razorpay' : 'Cash on Delivery'}</span>
+              <span className="font-semibold">Cash on Delivery</span>
             </div>
             <div className="flex justify-between text-sm py-1">
               <span className="text-gray-500">Delivery to</span>
@@ -309,36 +223,17 @@ export function CheckoutPage() {
               <div className="bg-white rounded-lg p-4">
                 <h2 className="text-lg font-bold text-gray-900 mb-4">Payment Method</h2>
                 <div className="space-y-3">
-                  <label className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 ${paymentMethod === 'razorpay' ? 'border-[#f08804] bg-[#d7f5f2]' : 'border-gray-200'}`}>
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value="razorpay"
-                      checked={paymentMethod === 'razorpay'}
-                      onChange={() => setPaymentMethod('razorpay')}
-                      className="mt-1 accent-[#f08804]"
-                    />
-                    <CreditCard size={20} className="mt-0.5 text-gray-600" />
-                    <span>
-                      <span className="block text-sm font-medium">Online payment</span>
-                      <span className="mt-1 block text-xs text-gray-500">Pay securely with Razorpay (Test Mode).</span>
+                  <div className="flex items-start gap-3 rounded-lg border-2 border-[#f08804] bg-[#d7f5f2] p-4">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#247c75] text-white">
+                      <Check size={14} aria-hidden="true" />
                     </span>
-                  </label>
-                  <label className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 ${paymentMethod === 'cod' ? 'border-[#f08804] bg-[#d7f5f2]' : 'border-gray-200'}`}>
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value="cod"
-                      checked={paymentMethod === 'cod'}
-                      onChange={() => setPaymentMethod('cod')}
-                      className="mt-1 accent-[#f08804]"
-                    />
-                    <Truck size={20} className="mt-0.5 text-gray-600" />
+                    <Truck size={20} className="mt-0.5 text-gray-600" aria-hidden="true" />
                     <span>
                       <span className="block text-sm font-medium">Cash on Delivery (COD)</span>
                       <span className="mt-1 block text-xs text-gray-500">Pay with cash when your order is delivered.</span>
                     </span>
-                  </label>
+                  </div>
+                  <p className="text-xs text-gray-500">Online payments are temporarily unavailable.</p>
                 </div>
 
                 <div className="mt-4 flex flex-wrap gap-3">
@@ -371,7 +266,7 @@ export function CheckoutPage() {
                 <div className="mb-4">
                   <h3 className="text-sm font-semibold text-gray-900 mb-2">Payment Method</h3>
                   <div className="bg-gray-50 rounded p-3 text-sm text-gray-700">
-                    {paymentMethod === 'razorpay' ? 'Online payment — Razorpay (Test Mode)' : 'Cash on Delivery (COD)'}
+                    Cash on Delivery (COD)
                   </div>
                 </div>
 
@@ -401,12 +296,7 @@ export function CheckoutPage() {
                     className="flex-1 bg-[#ffa41c] hover:bg-[#fa8900] disabled:opacity-60 text-gray-900 font-medium py-2.5 rounded-full border border-[#ff8f00] transition-colors"
                   >
                     {processing && <LoadingSpinner className="mr-2 h-4 w-4 align-[-3px]" />}
-                    {checkoutStatus === 'creating' ? paymentMethod === 'cod' ? 'Placing Order…' : 'Creating Order…'
-                      : checkoutStatus === 'loading' ? 'Loading Checkout…'
-                        : checkoutStatus === 'payment' ? 'Razorpay Checkout Open'
-                          : checkoutStatus === 'verifying' ? 'Verifying Payment…'
-                            : pendingPaymentRef.current ? 'Retry Payment Verification'
-                              : paymentMethod === 'cod' ? 'Place COD Order' : 'Pay with Razorpay'}
+                    {checkoutStatus === 'creating' ? 'Placing Order…' : 'Place COD Order'}
                   </button>
                 </div>
                 {orderError && <p role="alert" className="mt-3 text-sm text-red-700">{orderError}</p>}
