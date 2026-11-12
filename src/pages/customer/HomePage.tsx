@@ -25,37 +25,15 @@ export function HomePage() {
   });
   const bannerAd = activeAds.find((ad) => ad.placement.toLowerCase().includes('banner'));
   const sidebarAd = activeAds.find((ad) => ad.placement.toLowerCase().includes('sidebar'));
-  const heroCategory = categories[0];
 
   const dealsProducts = products.filter((p) => discountPercent(p.mrp, p.price) >= 20).slice(0, 10);
 
   return (
     <div className="bg-[#edf4f4] min-h-screen">
-      {(heroAd || heroCategory) && (
+      {heroAd && (
         <section aria-label="Featured advertisement" className="bg-gradient-to-b from-[#c3d5da] to-[#edf4f4] px-4 pt-4 pb-2">
           <div className="mx-auto max-w-7xl">
-            {heroAd ? (
-              <AdvertisementLink ad={heroAd} className="group relative block aspect-[16/7] min-h-40 max-h-[34rem] w-full overflow-hidden rounded-lg bg-[#36a9a1] shadow-sm sm:min-h-56" imageClassName="object-cover" />
-            ) : heroCategory ? (
-              <Link
-                to={`/search?category=${encodeURIComponent(heroCategory.name)}`}
-                className="group relative block aspect-[16/7] min-h-40 max-h-[34rem] w-full overflow-hidden rounded-lg bg-[#36a9a1] shadow-sm sm:min-h-56"
-              >
-                {(heroCategory.imageUrl || products.find((product) => product.category === heroCategory.name)?.images[0]) && (
-                  <img
-                    src={heroCategory.imageUrl || products.find((product) => product.category === heroCategory.name)?.images[0]}
-                    alt=""
-                    className="absolute inset-0 h-full w-full object-cover opacity-85 transition-all duration-300 group-hover:scale-105 group-hover:opacity-95"
-                  />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#123735]/85 via-[#123735]/20 to-transparent" />
-                <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6 lg:p-8">
-                  <h2 className="text-xl font-bold leading-tight text-white sm:text-2xl lg:text-4xl">{heroCategory.name}</h2>
-                  <p className="mt-1 text-sm text-white/85 sm:text-base">{heroCategory.description || `Explore products in ${heroCategory.name}`}</p>
-                  <span className="mt-3 inline-block text-sm font-semibold text-[#9de8e1] group-hover:underline">Shop now →</span>
-                </div>
-              </Link>
-            ) : null}
+            <AdvertisementLink ad={heroAd} className="group relative block aspect-[16/7] min-h-40 max-h-[34rem] w-full overflow-hidden rounded-lg bg-[#36a9a1] shadow-sm sm:min-h-56" imageClassName="object-cover" />
           </div>
         </section>
       )}
