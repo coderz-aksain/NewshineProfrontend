@@ -94,16 +94,16 @@ export function Header() {
   return (
     <>
       {/* Top nav bar */}
-      <header className="sticky top-0 z-50 bg-[#c3d5da] text-black shadow-sm">
-        <div className="flex h-[60px] items-center gap-1 px-1.5 sm:gap-2 sm:px-2 lg:px-4">
+      <header className="sticky top-0 z-50 border-b border-slate-200 bg-white text-gray-900 shadow-sm shadow-slate-900/5">
+        <div className="flex h-16 items-center gap-1 px-1.5 sm:gap-2 sm:px-3 lg:px-5">
           {/* Logo */}
-          <Link to="/" aria-label="New Shine Pro home" className="flex shrink-0 items-center gap-1 rounded px-1.5 hover:border border-gray-300 sm:px-2">
-            <BrandLogo className="h-14 w-14 sm:w-[4.5rem]" />
+          <Link to="/" aria-label="New Shine Pro home" className="flex shrink-0 items-center rounded-lg px-1.5 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#247c75] sm:px-2">
+            <BrandLogo className="h-14 w-14 sm:h-[3.75rem] sm:w-[3.75rem]" />
           </Link>
 
           {/* Deliver to */}
-          <div className="hidden max-w-52 shrink-0 cursor-default items-center gap-1 rounded px-2 hover:border border-gray-300 lg:flex">
-            <MapPin size={18} className="shrink-0 text-black" />
+          <div className="hidden max-w-52 shrink-0 cursor-default items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-slate-50 lg:flex">
+            <MapPin size={18} className="shrink-0 text-[#247c75]" />
             <div className="leading-tight">
               <p className="truncate text-xs text-black">{deliveryGreeting}</p>
               <p className="truncate text-sm font-bold" title={deliveryLocation}>{deliveryLocation}</p>
@@ -111,17 +111,18 @@ export function Header() {
           </div>
 
           {/* Search bar */}
-          <form onSubmit={handleSearch} className="hidden sm:flex min-w-0 flex-1 items-center max-w-2xl lg:max-w-4xl">
+          <form onSubmit={handleSearch} className="hidden min-w-0 max-w-2xl flex-1 items-center sm:flex lg:max-w-4xl">
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search ShinePro products..."
-              className="min-w-0 flex-1 h-10 px-3 text-sm text-gray-900 bg-white rounded-l-md border-0 focus:outline-none focus:ring-2 focus:ring-[#807362]"
+              className="h-10 min-w-0 flex-1 rounded-l-lg border border-r-0 border-slate-200 bg-slate-50 px-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#247c75]"
             />
             <button
               type="submit"
-              className="h-10 px-4 bg-[#837768] hover:bg-[#6f6355] rounded-r-md text-white transition-colors"
+              aria-label="Search products"
+              className="h-10 rounded-r-lg border border-slate-200 bg-slate-100 px-4 text-slate-700 transition-colors hover:bg-[#eaf6f5] hover:text-[#195f5a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#247c75]"
             >
               <Search size={20} />
             </button>
@@ -140,7 +141,7 @@ export function Header() {
                   }}
                   aria-expanded={showDropdown}
                   aria-label="Account menu"
-                  className="flex items-center gap-1 rounded px-1.5 py-1.5 hover:border border-gray-300 sm:px-2"
+                  className="flex items-center gap-1 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#247c75] sm:px-2"
                 >
                   <div className="leading-tight text-left hidden sm:block">
                     <p className="text-xs text-black">Hello, {user.name.split(' ')[0]}</p>
@@ -151,7 +152,7 @@ export function Header() {
                   <User size={24} className="sm:hidden" />
                 </button>
               ) : (
-                <Link to="/login" className="rounded px-2 py-1.5 hover:border border-gray-300">
+                <Link to="/login" className="rounded-lg px-2 py-1.5 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#247c75]">
                   <div className="leading-tight text-left hidden sm:block">
                     <p className="text-xs text-gray-600">Hello, sign in</p>
                     <p className="text-sm font-bold">Account & Lists</p>
@@ -195,11 +196,11 @@ export function Header() {
             <NotificationBell tone="light" />
 
             {/* Cart */}
-            <Link to="/cart" className="relative flex items-center gap-1 rounded px-2 py-1.5 hover:border border-gray-300">
+            <Link to="/cart" className="relative flex items-center gap-1 rounded-lg px-2 py-1.5 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#247c75]">
               <div className="relative">
                 <ShoppingCart size={26} />
                 {totalItems > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-[#f08804] text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#247c75] text-xs font-bold text-white">
                     {totalItems}
                   </span>
                 )}
@@ -213,7 +214,7 @@ export function Header() {
               aria-label={showMobileMenu ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={showMobileMenu}
               onClick={() => setShowMobileMenu(!showMobileMenu)}
-              className="rounded px-1.5 py-1.5 hover:border border-gray-300 lg:hidden sm:px-2"
+              className="rounded-lg px-1.5 py-1.5 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#247c75] lg:hidden sm:px-2"
             >
               <Menu size={24} />
             </button>
@@ -226,67 +227,64 @@ export function Header() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search ShinePro products..."
-            className="min-w-0 flex-1 h-10 px-3 text-sm text-gray-900 bg-white rounded-l-md border-0 focus:outline-none focus:ring-2 focus:ring-[#9de8e1]"
+            className="h-10 min-w-0 flex-1 rounded-l-lg border border-r-0 border-slate-200 bg-slate-50 px-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#247c75]"
           />
           <button
             type="submit"
             aria-label="Search products"
-            className="h-10 px-4 bg-[#837768] hover:bg-[#6f6355] rounded-r-md text-white transition-colors"
+            className="h-10 rounded-r-lg border border-slate-200 bg-slate-100 px-4 text-slate-700 transition-colors hover:bg-[#eaf6f5] hover:text-[#195f5a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#247c75]"
           >
             <Search size={20} />
           </button>
         </form>
 
-        <div className="flex items-center gap-1 border-t border-slate-200 px-3 py-1 text-xs text-gray-600 lg:hidden">
-          <MapPin size={14} className="shrink-0" aria-hidden="true" />
+        <div className="flex items-center gap-1.5 border-t border-slate-100 bg-white px-3 py-1.5 text-xs text-gray-600 lg:hidden">
+          <MapPin size={14} className="shrink-0 text-[#247c75]" aria-hidden="true" />
           <span className="shrink-0">{deliveryGreeting}</span>
           <span className="truncate font-semibold text-gray-900" title={deliveryLocation}>{deliveryLocation}</span>
         </div>
 
         {/* Category bar */}
-        <div className="hidden h-[39px] items-center gap-1 overflow-x-auto bg-[#fefefe] px-4 text-sm text-gray-800 lg:flex">
-          <button className="flex items-center gap-1 rounded px-2 py-1 font-medium hover:border border-gray-400">
-            {/* <Menu size={16} /> All */}
-          </button>
-          <Link to="/" className="rounded px-2 py-1 hover:border border-gray-400">Today's Deals</Link>
-          <Link to="/search" className="rounded px-2 py-1 hover:border border-gray-400">All Products</Link>
+        <nav aria-label="Shop categories" className="hidden h-12 items-center gap-1.5 overflow-x-auto border-t border-slate-100 bg-white px-4 text-sm text-gray-700 lg:flex">
+          <Link to="/" className="shrink-0 whitespace-nowrap rounded-md px-3 py-2 font-semibold transition-colors hover:bg-[#eaf6f5] hover:text-[#195f5a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#247c75]">Today's Deals</Link>
+          <Link to="/search" className="shrink-0 whitespace-nowrap rounded-md px-3 py-2 font-semibold transition-colors hover:bg-[#eaf6f5] hover:text-[#195f5a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#247c75]">All Products</Link>
           {categories.map((cat) => (
             <Link
               key={cat.id || cat.name}
               to={`/search?category=${encodeURIComponent(cat.name)}`}
-              className="shrink-0 whitespace-nowrap rounded px-2 py-1 hover:border border-gray-400"
+              className="shrink-0 whitespace-nowrap rounded-md px-3 py-2 transition-colors hover:bg-[#eaf6f5] hover:text-[#195f5a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#247c75]"
             >
               {cat.name}
             </Link>
           ))}
           {user && (
-            <Link to={dashboardLink} className="ml-auto rounded px-2 py-1 font-medium hover:border border-gray-400">
+            <Link to={dashboardLink} className="ml-auto shrink-0 whitespace-nowrap rounded-md px-3 py-2 font-semibold text-[#247c75] transition-colors hover:bg-[#eaf6f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#247c75]">
               {roleLabel(user.role)} Dashboard
             </Link>
           )}
-        </div>
+        </nav>
 
         {/* Mobile category bar */}
         {showMobileMenu && (
-          <div className="lg:hidden max-h-[calc(100dvh-7rem)] overflow-y-auto bg-[#9de8e1] text-sm py-2 px-3 space-y-1 text-gray-900">
-            <Link to="/" onClick={() => setShowMobileMenu(false)} className="block px-2 py-1.5 hover:bg-white/50 rounded">Home</Link>
-            <Link to="/search" onClick={() => setShowMobileMenu(false)} className="block px-2 py-1.5 hover:bg-white/50 rounded">All Products</Link>
+          <nav aria-label="Shop categories" className="max-h-[calc(100dvh-7rem)] space-y-1 overflow-y-auto border-t border-slate-200 bg-white px-3 py-3 text-sm text-gray-900 lg:hidden">
+            <Link to="/" onClick={() => setShowMobileMenu(false)} className="block rounded-md px-3 py-2 font-semibold transition-colors hover:bg-[#eaf6f5]">Today's Deals</Link>
+            <Link to="/search" onClick={() => setShowMobileMenu(false)} className="block rounded-md px-3 py-2 font-semibold transition-colors hover:bg-[#eaf6f5]">All Products</Link>
             {categories.map((cat) => (
               <Link
                 key={cat.id || cat.name}
                 to={`/search?category=${encodeURIComponent(cat.name)}`}
                 onClick={() => setShowMobileMenu(false)}
-                className="block px-2 py-1.5 hover:bg-white/50 rounded"
+                className="block rounded-md px-3 py-2 transition-colors hover:bg-[#eaf6f5]"
               >
                 {cat.name}
               </Link>
             ))}
             {user && (
-              <Link to={dashboardLink} onClick={() => setShowMobileMenu(false)} className="block px-2 py-1.5 hover:bg-white/50 rounded font-medium">
+              <Link to={dashboardLink} onClick={() => setShowMobileMenu(false)} className="block rounded-md px-3 py-2 font-semibold text-[#247c75] transition-colors hover:bg-[#eaf6f5]">
                 {roleLabel(user.role)} Dashboard
               </Link>
             )}
-          </div>
+          </nav>
         )}
       </header>
     </>

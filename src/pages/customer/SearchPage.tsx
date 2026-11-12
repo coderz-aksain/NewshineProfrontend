@@ -253,7 +253,7 @@ export function SearchPage({ initialQuery, initialCategory }: { initialQuery?: s
 
   return (
     <div className="bg-[#edf4f4] min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 py-4">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:py-8">
         <div className="flex min-w-0 gap-4">
           {/* Desktop filters */}
           <aside className="hidden w-56 shrink-0 rounded-lg bg-white p-4 lg:sticky lg:top-[110px] lg:block lg:h-fit">

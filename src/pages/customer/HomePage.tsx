@@ -39,7 +39,7 @@ export function HomePage() {
       )}
 
       {/* Category cards */}
-      <div className="max-w-7xl mx-auto px-4 mt-4">
+      <div className="mx-auto mt-6 mb-8 max-w-7xl px-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {categories.map((category) => {
             const sample = products.find((p) => p.category === category.name);
@@ -69,13 +69,13 @@ export function HomePage() {
       </div>
 
       {bannerAd && (
-        <section aria-label="Banner advertisement" className="mx-auto mt-4 max-w-7xl px-4">
+        <section aria-label="Banner advertisement" className="mx-auto mt-8 max-w-7xl px-4">
           <AdvertisementLink ad={bannerAd} className="group relative block aspect-[16/5] min-h-28 max-h-64 w-full overflow-hidden rounded-lg bg-[#36a9a1] shadow-sm sm:min-h-36" imageClassName="object-cover" />
         </section>
       )}
 
       {/* Today's Deals */}
-      <div className={`mx-auto mt-4 max-w-7xl px-4 ${sidebarAd ? 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]' : ''}`}>
+      <div className={`mx-auto mt-8 max-w-7xl px-4 ${sidebarAd ? 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]' : ''}`}>
         <div className="bg-white rounded-lg p-4 shadow-sm sm:p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold text-gray-900 sm:text-2xl">Today's Deals</h2>
@@ -112,7 +112,7 @@ export function HomePage() {
       ))}
 
       {/* Feature strip */}
-      <div className="max-w-7xl mx-auto px-4 mt-4 mb-6">
+      <div className="mx-auto mt-8 mb-6 max-w-7xl px-4">
         <div className="bg-white rounded-lg p-4 shadow-sm sm:p-6">
           <div className="grid grid-cols-1 gap-4 min-[380px]:grid-cols-2 md:grid-cols-4">
             {[
@@ -164,7 +164,7 @@ function AdvertisementLink({
 
 function ProductSection({ category, products }: { category: Category; products: Product[] }) {
   return (
-    <div className="max-w-7xl mx-auto px-4 mt-4">
+    <div className="mx-auto mt-8 max-w-7xl px-4">
       <div className="bg-white rounded-lg p-4 shadow-sm sm:p-5">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
