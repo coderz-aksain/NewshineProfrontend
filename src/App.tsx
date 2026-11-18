@@ -7,6 +7,7 @@ import { SocketProvider } from '@/context/SocketContext';
 import { RouterProvider, useRouter } from '@/context/RouterContext';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { DeveloperDrawer } from '@/components/DeveloperDrawer';
 import { ProductAssistant } from '@/components/ProductAssistant';
 import { HomePage } from '@/pages/customer/HomePage';
 import { ProductDetailPage } from '@/pages/customer/ProductDetailPage';
@@ -151,6 +152,7 @@ function App() {
               <RouterProvider>
                 <ApiStatusNotice />
                 <AppRoutes />
+                <DeveloperDrawer />
                 <BrandIntro />
               </RouterProvider>
             </CartProvider>
