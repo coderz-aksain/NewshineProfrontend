@@ -1,3 +1,5 @@
+import type { DeliveryAreaCheck } from '@/utils/deliveryArea';
+
 export type UserRole = 'customer' | 'stock_manager' | 'admin' | 'super_admin' | 'delivery_partner';
 
 export interface User {
@@ -80,6 +82,8 @@ export interface Order {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
+  dealerCallRequired?: boolean;
+  deliveryArea?: DeliveryAreaCheck;
   deliveryPartnerId?: string;
   deliveryPartnerName?: string;
   placedAt: string;

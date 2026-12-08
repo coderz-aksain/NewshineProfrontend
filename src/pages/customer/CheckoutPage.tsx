@@ -5,8 +5,10 @@ import { useAuth } from '@/context/AuthContext';
 import { useStore } from '@/context/StoreContext';
 import { formatINR } from '@/utils/format';
 import type { Order } from '@/types';
-import { Check, CreditCard, Lock, Truck, ChevronRight } from 'lucide-react';
+import { Check, CreditCard, Lock, Truck, ChevronRight, MapPin } from 'lucide-react';
 import { LoadingSpinner } from '@/components/LoadingIndicator';
+import { DeliveryAreaModal } from '@/components/DeliveryAreaModal';
+import type { DeliveryAreaCheck } from '@/utils/deliveryArea';
 
 export function CheckoutPage() {
   const { items, subtotal, clearCart } = useCart();
@@ -27,6 +29,8 @@ export function CheckoutPage() {
   const [completedOrderId, setCompletedOrderId] = useState<string | null>(null);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [checkoutStatus, setCheckoutStatus] = useState<'idle' | 'creating'>('idle');
+  const [deliveryCheck, setDeliveryCheck] = useState<DeliveryAreaCheck | null>(null);
+  const [showDeliveryAreaModal, setShowDeliveryAreaModal] = useState(false);
   const checkoutLockRef = useRef(false);
 
   const shipping = subtotal >= 999 ? 0 : 99;
@@ -59,6 +63,11 @@ export function CheckoutPage() {
   }
 
   const handlePlaceOrder = async () => {
+    if (!deliveryCheck || deliveryCheck.pincode !== address.pincode) {
+      setOrderError('Check your delivery location or PIN code before placing the order.');
+      setStep('address');
+      return;
+    }
     if (checkoutLockRef.current) return;
     checkoutLockRef.current = true;
     setProcessing(true);
@@ -68,6 +77,8 @@ export function CheckoutPage() {
       const order = await addOrder({
         items: items.map(({ product, quantity }) => ({ productId: product.id, quantity })),
         address,
+        dealerCallRequired: deliveryCheck.dealerCallRequired,
+        deliveryArea: deliveryCheck,
         paymentMethod: 'cod',
       });
       if (order) {
@@ -96,6 +107,12 @@ export function CheckoutPage() {
           <p className="text-sm text-gray-600 mt-2">
             Thank you for shopping with ShinePro. Pay with cash when your order is delivered.
           </p>
+          {deliveryCheck?.dealerCallRequired && (
+            <div role="status" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-left text-sm text-amber-900">
+              <p className="font-semibold">Dealer confirmation required</p>
+              <p className="mt-1">Your order is placed. The delivery address is outside our standard service areas, so the dealer will call you to confirm delivery.</p>
+            </div>
+          )}
           <div className="bg-gray-50 rounded-lg p-4 mt-4 text-left">
             <div className="flex flex-wrap justify-between gap-x-3 py-1 text-sm">
               <span className="text-gray-500">Order ID</span>
@@ -204,13 +221,32 @@ export function CheckoutPage() {
                     type="text"
                     placeholder="Pincode"
                     value={address.pincode}
-                    onChange={(e) => setAddress({ ...address, pincode: e.target.value })}
+                    inputMode="numeric"
+                    maxLength={6}
+                    onChange={(e) => {
+                      setAddress({ ...address, pincode: e.target.value.replace(/\D/g, '') });
+                      setDeliveryCheck(null);
+                    }}
                     className="min-w-0 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#9de8e1] md:col-span-2"
                   />
                 </div>
                 <button
+                  type="button"
+                  onClick={() => setShowDeliveryAreaModal(true)}
+                  className="mt-3 flex items-center gap-2 text-sm font-medium text-teal-800 hover:text-teal-950"
+                >
+                  <MapPin size={16} /> Check delivery area and PIN code
+                </button>
+                {deliveryCheck && deliveryCheck.pincode === address.pincode && (
+                  <p className={`mt-2 text-sm ${deliveryCheck.dealerCallRequired ? 'text-amber-800' : 'text-emerald-800'}`}>
+                    {deliveryCheck.dealerCallRequired
+                      ? 'Outside standard delivery areas — you can still order; the dealer will call to confirm.'
+                      : `Standard delivery available in ${deliveryCheck.coveredArea}.`}
+                  </p>
+                )}
+                <button
                   onClick={() => setStep('payment')}
-                  disabled={!address.fullName || !address.phone || !address.line1 || !address.city || !address.state || !address.pincode}
+                  disabled={!address.fullName || !address.phone || !address.line1 || !address.city || !address.state || !/^\d{6}$/.test(address.pincode) || !deliveryCheck || deliveryCheck.pincode !== address.pincode}
                   className="mt-4 bg-[#9de8e1] hover:bg-[#75d8d0] disabled:bg-gray-200 disabled:cursor-not-allowed text-gray-900 font-medium py-2.5 px-6 rounded-full border border-[#75d8d0] transition-colors"
                 >
                   Continue to Payment
@@ -331,6 +367,21 @@ export function CheckoutPage() {
           </div>
         </div>
       </div>
+      {showDeliveryAreaModal && (
+        <DeliveryAreaModal
+          pincode={address.pincode}
+          onPincodeChange={(pincode) => {
+            setAddress((current) => ({ ...current, pincode }));
+            setDeliveryCheck(null);
+          }}
+          onVerified={(check, city) => {
+            setDeliveryCheck(check);
+            if (city) setAddress((current) => ({ ...current, city }));
+            if (check.state) setAddress((current) => ({ ...current, state: check.state }));
+          }}
+          onClose={() => setShowDeliveryAreaModal(false)}
+        />
+      )}
     </div>
   );
 }

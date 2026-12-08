@@ -1,4 +1,5 @@
 import type { Category, Order, OrderStatus, Product, Review, User, UserRole } from '@/types';
+import type { DeliveryAreaCheck } from '@/utils/deliveryArea';
 
 export const API_BASE_URL = (import.meta.env?.VITE_API_URL?.trim() || import.meta.env?.VITE_API_BASE_URL?.trim() || 'https://shinepro-backend.onrender.com/api').replace(/\/+$/, '');
 const PRODUCT_IMAGE_API_BASE_URL = API_BASE_URL;
@@ -284,6 +285,8 @@ export function normalizeOrder(value: unknown): Order {
     throw new ApiError(`The API returned an unsupported payment status: ${paymentStatus}.`, 0);
   }
   const deliveryPartner = isRecord(order.deliveryPartner) ? order.deliveryPartner : {};
+  const rawDeliveryArea = isRecord(order.deliveryArea) ? order.deliveryArea : null;
+  const deliveryAreaName = rawDeliveryArea ? stringValue(rawDeliveryArea.coveredArea) : undefined;
   return {
     id: idOf(order),
     orderNumber: stringValue(order.orderNumber) || stringValue(order.serialNumber),
@@ -305,6 +308,21 @@ export function normalizeOrder(value: unknown): Order {
     status: status as OrderStatus,
     paymentStatus: paymentStatus as Order['paymentStatus'],
     paymentMethod: paymentMethod as Order['paymentMethod'],
+    dealerCallRequired: order.dealerCallRequired === true
+      || (isRecord(order.deliveryArea) && order.deliveryArea.dealerCallRequired === true),
+    ...(rawDeliveryArea ? {
+      deliveryArea: {
+        district: stringValue(rawDeliveryArea.district) || '',
+        state: stringValue(rawDeliveryArea.state) || '',
+        pincode: stringValue(rawDeliveryArea.pincode) || '',
+        coveredArea: deliveryAreaName === 'Muzaffarnagar' || deliveryAreaName === 'Haridwar' || deliveryAreaName === 'Delhi NCT'
+          ? deliveryAreaName
+          : null,
+        checkedVia: rawDeliveryArea.checkedVia === 'gps' ? 'gps' : 'pincode',
+        dealerCallRequired: rawDeliveryArea.dealerCallRequired === true,
+        checkedAt: stringValue(rawDeliveryArea.checkedAt) || '',
+      },
+    } : {}),
     deliveryPartnerId: stringValue(order.deliveryPartnerId) || idOf(deliveryPartner) || stringValue(order.deliveryPartner) || undefined,
     deliveryPartnerName: stringValue(order.deliveryPartnerName) || stringValue(deliveryPartner.name),
     placedAt: stringValue(order.placedAt) || stringValue(order.createdAt) || '',
@@ -337,6 +355,8 @@ function normalizeAd(value: unknown) {
 export interface CreateOrderInput {
   items: Array<{ productId: string; quantity: number }>;
   address: Order['address'];
+  dealerCallRequired?: boolean;
+  deliveryArea?: DeliveryAreaCheck;
   paymentMethod: 'cod' | 'razorpay';
 }
 

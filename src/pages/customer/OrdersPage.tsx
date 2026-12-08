@@ -149,6 +149,11 @@ export function OrdersPage() {
                     {statusLabels[order.status]}
                   </span>
                 </div>
+                {order.dealerCallRequired && (
+                  <div role="status" className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                    Dealer call required to confirm delivery for this address.
+                  </div>
+                )}
 
                 {/* Tracking */}
                 {!isCancelled && (
